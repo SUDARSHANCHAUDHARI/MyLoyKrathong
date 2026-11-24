@@ -1,0 +1,8 @@
+# Security headers for Cloudflare Pages (same set as MyWindChimes).
+#
+# No CSP yet: the page loads three.js from cdn.jsdelivr.net and fonts from Google Fonts, and the
+# ?camera tool imports more three.js add-ons at runtime, so a CSP needs checking against all of them first.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

@@ -1,0 +1,1816 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Prepare a Krathong, light its candle, make a wish and give it to a moonlit river. A three.js Loy Krathong night.">
+<title>My Loy Krathong</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Marcellus&family=Sarabun:ital,wght@0,400;0,500;1,400&display=swap">
+<style>
+/* Layout: full-bleed night river under the twelfth-month full moon; your Krathong close at the water's edge; a hint pill top-centre and the ritual card bottom-left (full width on phones). Single dark look by choice: it is a night festival. */
+:root {
+  --night: #070d1f;
+  --ink: #f6ecd4;
+  --ink-dim: rgba(246, 236, 212, .64);
+  --card: rgba(9, 16, 36, .76);
+  --edge: rgba(246, 236, 212, .16);
+  --gold: #eab04f;
+  --on-gold: #1d1406;
+  --font-thai: "Charm", "Sarabun", ui-serif, Georgia, serif;
+  --font-display: "Marcellus", "Sarabun", ui-serif, Georgia, serif;
+  --font-body: "Sarabun", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--night); color: var(--ink); font-family: var(--font-body); overflow: hidden; }
+canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas#scene:active { cursor: grabbing; }
+
+.hint {
+  position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 7px 14px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--edge); color: var(--ink);
+  font-size: .84rem; letter-spacing: .02em; text-align: center; pointer-events: none;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.toast {
+  position: fixed; top: calc(58px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 8px 16px; border-radius: 999px; background: var(--gold); color: var(--on-gold);
+  font-weight: 500; font-size: .86rem; text-align: center; pointer-events: none; opacity: 0; transition: opacity .4s ease;
+}
+.toast.show { opacity: 1; }
+
+.panel {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(350px, calc(100% - 32px));
+  max-height: calc(100% - 90px); overflow-y: auto;
+  display: grid; gap: 12px; padding: 16px;
+  background: var(--card); border: 1px solid var(--edge); border-radius: 14px;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.titles { display: grid; gap: 2px; }
+.thai { font: 700 1.9rem/1.05 var(--font-thai); color: var(--gold); margin: 0; }
+.latin { font: 400 1.02rem/1.2 var(--font-display); letter-spacing: .04em; margin: 0; }
+.collapse {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer;
+  background: transparent; color: var(--ink); border: 1px solid var(--edge); border-radius: 10px;
+}
+.collapse svg { transition: transform .2s ease; }
+.collapse[aria-expanded="false"] svg { transform: rotate(180deg); }
+.body { display: grid; gap: 12px; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.steps li {
+  display: grid; gap: 4px; font-size: .7rem; letter-spacing: .04em; color: var(--ink-dim);
+}
+.steps li::before { content: ""; height: 3px; border-radius: 2px; background: var(--edge); }
+.steps li.done::before, .steps li[aria-current="step"]::before { background: var(--gold); }
+.steps li[aria-current="step"] { color: var(--ink); font-weight: 500; }
+
+.status { margin: 0; font-size: .9rem; line-height: 1.45; text-wrap: pretty; }
+.sent-wish {
+  margin: 0; padding: 8px 12px; border-left: 2px solid var(--gold);
+  font: italic 400 .95rem/1.4 var(--font-body); color: var(--ink);
+}
+.field { display: grid; gap: 6px; }
+.label { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-dim); }
+textarea {
+  font: 400 .95rem/1.4 var(--font-body); color: var(--ink); resize: none;
+  background: rgba(246, 236, 212, .06); border: 1px solid var(--edge); border-radius: 10px; padding: 9px 11px;
+}
+textarea::placeholder { color: rgba(246, 236, 212, .4); }
+.count { justify-self: end; font-size: .7rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  padding: 6px 11px 6px 8px; border-radius: 999px; font: 500 .82rem/1 var(--font-body);
+  color: var(--ink); background: transparent; border: 1px solid var(--edge);
+}
+.chip .dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.chip[aria-pressed="true"] { border-color: var(--gold); background: rgba(234, 176, 79, .14); }
+.offer-note { margin: 0; font-size: .76rem; line-height: 1.4; color: var(--ink-dim); }
+
+.action {
+  position: relative; overflow: hidden; cursor: pointer; padding: 13px 16px; border: 0; border-radius: 10px;
+  background: var(--gold); color: var(--on-gold); font: 500 1rem/1 var(--font-body); letter-spacing: .01em;
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.action::before {
+  content: ""; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0));
+  background: rgba(255, 255, 255, .35);
+}
+.action span { position: relative; }
+.action:hover { filter: brightness(1.06); }
+.action:disabled { opacity: .6; cursor: default; filter: none; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ghost {
+  cursor: pointer; padding: 8px 12px; border-radius: 10px; font: 500 .84rem/1 var(--font-body);
+  color: var(--ink); background: transparent; border: 1px solid var(--edge);
+}
+.ghost:hover { border-color: var(--ink-dim); }
+.check { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; color: var(--ink-dim); cursor: pointer; }
+.check input { accent-color: var(--gold); width: 16px; height: 16px; }
+.tally { font-size: .76rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.shot {
+  position: fixed; inset: 0; display: grid; place-items: center; z-index: 20;
+  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: rgba(4, 7, 16, .88);
+}
+.shot-card { display: grid; gap: 12px; justify-items: center; max-width: 100%; max-height: 100%; }
+.shot img { max-width: min(380px, 100%); max-height: calc(100vh - 170px); border-radius: 10px; border: 1px solid var(--edge); }
+.shot p { margin: 0; font-size: .86rem; color: var(--ink-dim); text-align: center; }
+a.action { text-decoration: none; text-align: center; }
+.nogl {
+  position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--night); color: var(--ink); font-size: 1rem; line-height: 1.5; text-align: center;
+}
+
+@media (max-width: 520px) {
+  .panel { width: auto; right: max(16px, env(safe-area-inset-right, 0px)); padding: 14px; gap: 10px; max-height: 58%; }
+  .thai { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .collapse svg, .toast { transition: none; } }
+</style>
+</head>
+<body>
+
+<p class="nogl" id="nogl" hidden>This river needs WebGL 2. Try a current version of Chrome, Safari, Firefox or Edge.</p>
+<canvas id="scene" tabindex="0" aria-label="A night river under the full moon. Your Krathong waits at the water's edge; other Krathongs drift away downstream."></canvas>
+<div class="hint" id="hint">Prepare your Krathong</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<section class="panel" aria-label="Float your Krathong">
+  <div class="panel-head">
+    <div class="titles">
+      <p class="thai" lang="th">ลอยกระทง</p>
+      <p class="latin">My Loy Krathong</p>
+    </div>
+    <button class="collapse" id="collapse" type="button" aria-expanded="true" aria-controls="panelBody" aria-label="Hide the card">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="body" id="panelBody">
+    <ol class="steps" id="steps" aria-label="Steps">
+      <li data-step="prepare">Prepare</li>
+      <li data-step="lit">Light</li>
+      <li data-step="wished">Wish</li>
+      <li data-step="released">Let go</li>
+    </ol>
+
+    <p class="status" id="status" aria-live="polite"></p>
+    <blockquote class="sent-wish" id="sentWish" hidden></blockquote>
+
+    <div class="body" id="prepare">
+      <div class="field">
+        <span class="label" id="flowerLabel">Flowers</span>
+        <div class="chips" id="chips" role="group" aria-labelledby="flowerLabel"></div>
+      </div>
+      <div class="field">
+        <span class="label" id="offerLabel">Put inside</span>
+        <div class="chips" role="group" aria-labelledby="offerLabel">
+          <button class="chip" id="offerCoin" type="button" aria-pressed="true"><span class="dot" style="background:#d9a63a"></span>A coin</button>
+          <button class="chip" id="offerHair" type="button" aria-pressed="false"><span class="dot" style="background:#1b1512"></span>A lock of your hair</button>
+        </div>
+        <p class="offer-note">The coin is a gift to the river spirits. Thai people also put in a little of their own hair or nail clippings, so the river carries away last year’s bad luck, mistakes and bad thoughts. Both sit at the front of your Krathong.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="wish">Your wish (optional, it stays with you if you leave it blank)</label>
+        <textarea id="wish" rows="2" maxlength="80" placeholder="May my family stay healthy this year"></textarea>
+        <span class="count" id="wishCount">0 / 80</span>
+      </div>
+    </div>
+
+    <button class="action" id="action" type="button"><span id="actionLabel">Light the candle</span></button>
+
+    <div class="row" id="after" hidden>
+      <button class="ghost" id="save" type="button">Save picture</button>
+      <label class="check" for="withWish"><input type="checkbox" id="withWish" checked> Wish on picture</label>
+    </div>
+    <div class="row">
+      <button class="ghost" id="sound" type="button" aria-pressed="false">Thai music off</button>
+      <span class="tally" id="tally">You have floated 0 Krathongs tonight</span>
+    </div>
+  </div>
+</section>
+
+<div class="shot" id="shot" role="dialog" aria-modal="true" aria-label="Your picture" hidden>
+  <div class="shot-card">
+    <img id="shotImg" alt="Your Krathong at the water's edge under the full moon">
+    <p>Download it, share it, or press and hold the picture to save it.</p>
+    <div class="row">
+      <a class="action" id="downloadBtn" download="my-loy-krathong.png" href="#"><span>Download</span></a>
+      <button class="ghost" id="shareBtn" type="button" hidden>Share</button>
+      <button class="ghost" id="shotClose" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { Water } from 'three/addons/objects/Water.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ---------- pure (no three.js, no DOM; cut out and run by checks/river-check.mjs)
+// Petal outline: width along the petal at v (0 = base, 1 = tip). Narrow at the base, widest past the
+// middle, closing to a point at the tip. `point` sharpens the tip (lotus 1.4, jasmine 1, orchid 0.8).
+function petalWidth(v, point) {
+  const t = Math.min(Math.max(v, 0), 1);
+  return Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), point);
+}
+// The river's population: keep about `near` Krathongs in the stretch in view (z above nearZ), never more
+// than `max` in all; a new one may be placed every `every` seconds; Krathongs past farZ have faded into
+// the night and are removed.
+const RIVER = { near: 14, max: 30, nearZ: -35, farZ: -60, every: [1.2, 3] };
+function shouldSpawn(near, total) { return near < RIVER.near && total < RIVER.max; }
+// Thai seven-tone tuning: the octave is split into seven equal steps (each 2^(1/7) = 1.104).
+// Tunes use a five-note mode of it, steps 0 1 2 4 5 of each octave. k counts mode notes from the base.
+const THAI_MODE = [0, 1, 2, 4, 5];
+function thaiPitch(base, k) {
+  const oct = Math.floor(k / 5), step = THAI_MODE[((k % 5) + 5) % 5];
+  return base * Math.pow(2, oct + step / 7);
+}
+// An eight-beat phrase of mode notes, k in 0..10. It starts within two notes of where the last one ended,
+// moves at most two mode notes per beat, and comes home to the main note (k = 5) on the last beat,
+// where Thai melodies put their weight. rnd is a 0..1 random source.
+function makePhrase(rnd, beats, from) {
+  const out = [];
+  let k = Math.min(10, Math.max(0, from + Math.round(rnd() * 4) - 2));
+  for (let i = 0; i < beats - 1; i++) {
+    out.push(k);
+    const left = beats - 1 - i;                          // beats left before the home note
+    let next = k + [-2, -1, 1, 2][Math.floor(rnd() * 4)];
+    next = Math.min(10, Math.max(0, next));
+    next = Math.min(5 + 2 * (left - 1), Math.max(5 - 2 * (left - 1), next));   // stay where home is reachable
+    k = next;
+  }
+  out.push(5);
+  return out;
+}
+// Camera angles for the ?camera tool. A view is an eye point and a point 10 m along the view. down is
+// degrees below level, turn is degrees to the left. The page's own views are written the same way.
+function lookFrom(eye, down, turn) {
+  const r = Math.PI / 180;
+  return [eye[0] - 10 * Math.sin(turn * r), eye[1] - 10 * Math.tan(down * r), eye[2] - 10 * Math.cos(turn * r)];
+}
+function viewAngles(eye, look) {
+  const dx = look[0] - eye[0], dy = look[1] - eye[1], dz = look[2] - eye[2];
+  return {
+    down: Math.atan2(-dy, Math.hypot(dx, dz)) * 180 / Math.PI,
+    turn: Math.atan2(-dx, -dz) * 180 / Math.PI,
+  };
+}
+// Drift: the river current carries every krathong away from the viewer (towards -z); the push it
+// was given when released fades with water drag. Returns the new state, does not change the input.
+const CURRENT = -0.34, DRAG = 0.9;
+function driftStep(s, dt) {
+  const fade = Math.exp(-DRAG * dt);
+  const vx = s.vx * fade, vz = s.vz * fade;
+  return { x: s.x + vx * dt, z: s.z + (CURRENT * s.flow + vz) * dt, vx, vz, flow: s.flow };
+}
+// Letting go: a swipe of (dx, dy) screen pixels on a screen `width` wide becomes the krathong's push.
+// Sideways sets the direction; an upward swipe pushes harder. Any swipe, even a downward one, sends it
+// away from you: vz is always at most -1. A krathong you give to the river never comes back.
+function releaseVelocity(dx, dy, width) {
+  const side = Math.max(-1, Math.min(1, dx / Math.max(width, 1)));
+  const up = Math.max(0, Math.min(1, -dy / Math.max(width, 1)));
+  return { vx: side * 1.6, vz: -(1 + up * 1.8) };
+}
+// ---------- end pure
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+const STYLES = {
+  lotus:    { name: 'Lotus',    chip: 0xec7fa3 },
+  jasmine:  { name: 'Jasmine',  chip: 0xf7f4ea },
+  marigold: { name: 'Marigold', chip: 0xf4a020 },
+  orchid:   { name: 'Orchid',   chip: 0xa856c9 },
+};
+const STYLE_KEYS = Object.keys(STYLES);
+
+// ---------- renderer, camera, scene
+const canvas = document.getElementById('scene');
+if (!document.createElement('canvas').getContext('webgl2')) {
+  document.getElementById('nogl').hidden = false;
+  throw new Error('WebGL 2 is not available');
+}
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b1430, 0.016);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 1600);
+// The viewer kneels at the river bank, eyes 0.8 m above the water, looking almost level (6° down) so
+// the full moon, the sky and the far bank are in view. Phones look 4° down and turn 8° left, towards the moon.
+const camBase = new THREE.Vector3(0, 0.8, 4.6);
+const lookBase = new THREE.Vector3(0, 0.8 - 10 * Math.tan(THREE.MathUtils.degToRad(6)), 4.6 - 10);
+const lookPortrait = new THREE.Vector3(-10 * Math.sin(THREE.MathUtils.degToRad(8)), 0.8 - 10 * Math.tan(THREE.MathUtils.degToRad(4)), 4.6 - 10 * Math.cos(THREE.MathUtils.degToRad(8)));
+const lookNow = lookBase.clone(), lookWant = lookBase.clone();
+const camNow = camBase.clone(), camWant = camBase.clone(), topFocus = new THREE.Vector3();
+// Top view on the water, measured so the Krathong is fully on screen and clear of the card:
+// wide screens look 48° down, wide screens under 1200 px 60°, portrait screens 67°.
+const TOP_VIEW = {
+  wide: { eye: new THREE.Vector3(0, 1.75, 1.45), look: new THREE.Vector3(0, 0, -0.15) },
+  narrow: { eye: new THREE.Vector3(0, 2.6, 2.1), look: new THREE.Vector3(0, 0, 0.6) },
+  portrait: { eye: new THREE.Vector3(0, 3.0, 2.2), look: new THREE.Vector3(0, 0, 0.9) },
+};
+// After letting go the camera rises slowly over 12 s: up 1.6 m (1.4 m on portrait), back 0.6 m, and 6° (5°)
+// more down, ending 12° down (9° on portrait). Measured: the moon and fireworks stay on screen at every size.
+const RISE = { seconds: 12, height: { wide: 1.6, portrait: 1.4 }, back: 0.6, tilt: { wide: 6, portrait: 5 } };
+const camPortrait = camBase.clone();   // the river-bank eye on portrait screens; same as wide unless set with ?camera
+let releaseView = null;                // the view after letting go; null = the river-bank view (approved)
+let camEdit = null;                    // the ?camera tool, when open
+// where your Krathong waits on the water: 2.2 m out on wide screens; 4 m out on phones, so it sits
+// above the card. Set in resize().
+const ANCHOR = new THREE.Vector3(0, 0, 2.4);
+
+const MOON_DIR = new THREE.Vector3(-0.32, 0.2, -1).normalize();
+
+// ---------- sky: gradient, stars, moon halo, warm festival glow on the horizon
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(900, 48, 24),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: { time: { value: 0 }, moonDir: { value: MOON_DIR } },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float time; uniform vec3 moonDir;
+      varying vec3 vDir;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        vec3 d = normalize(vDir);
+        float h = clamp(d.y, -0.2, 1.0);
+        vec3 zenith = vec3(0.006, 0.012, 0.045);
+        vec3 mid = vec3(0.025, 0.035, 0.11);
+        vec3 horizon = vec3(0.10, 0.075, 0.16);
+        vec3 col = mix(horizon, mid, smoothstep(0.0, 0.18, h));
+        col = mix(col, zenith, smoothstep(0.18, 0.75, h));
+        float warm = exp(-max(h, 0.0) * 22.0) * smoothstep(-0.05, 0.02, h);
+        col += vec3(0.30, 0.13, 0.05) * warm * 0.55;
+        float m = max(dot(d, moonDir), 0.0);
+        col += vec3(0.45, 0.52, 0.75) * pow(m, 60.0) * 0.55 + vec3(0.25, 0.3, 0.5) * pow(m, 8.0) * 0.12;
+        vec2 uv = vec2(atan(d.z, d.x) * 260.0, asin(clamp(d.y, -1.0, 1.0)) * 260.0);
+        vec2 cell = floor(uv);
+        float r = hash(cell);
+        if (r > 0.986 && d.y > 0.03) {
+          vec2 f = fract(uv) - 0.5 - (vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5) * 0.6;
+          float star = smoothstep(0.16, 0.0, length(f));
+          float tw = 0.65 + 0.35 * sin(time * (1.0 + r * 3.0) + r * 80.0);
+          col += vec3(0.85, 0.9, 1.0) * star * tw * smoothstep(0.03, 0.2, d.y) * (1.0 - pow(m, 6.0)) * (r - 0.986) * 70.0;
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }),
+);
+scene.add(sky);
+
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const moonTex = canvasTex(256, 256, (g, w) => {
+  const r = w / 2;
+  const grad = g.createRadialGradient(r * 0.85, r * 0.85, r * 0.1, r, r, r * 0.96);
+  grad.addColorStop(0, '#fffaf0'); grad.addColorStop(0.7, '#f3ecd9'); grad.addColorStop(1, '#d9d2c0');
+  g.fillStyle = grad; g.beginPath(); g.arc(r, r, r * 0.96, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 0.16; g.fillStyle = '#8f8a80';
+  for (const [x, y, s] of [[0.38, 0.36, 0.2], [0.6, 0.3, 0.13], [0.55, 0.55, 0.17], [0.34, 0.62, 0.1], [0.7, 0.62, 0.09]]) {
+    g.beginPath(); g.ellipse(x * w, y * w, s * w, s * w * 0.8, 0.4, 0, Math.PI * 2); g.fill();
+  }
+});
+const glowTex = canvasTex(128, 128, (g, w) => {
+  const grad = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.25, 'rgba(255,255,255,.45)');
+  grad.addColorStop(0.6, 'rgba(255,255,255,.08)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, w, w);
+});
+const flameTex = canvasTex(64, 128, (g, w, h) => {
+  const grad = g.createRadialGradient(w / 2, h * 0.66, 1, w / 2, h * 0.6, h * 0.42);
+  grad.addColorStop(0, 'rgba(255,255,235,1)'); grad.addColorStop(0.3, 'rgba(255,214,120,.95)');
+  grad.addColorStop(0.65, 'rgba(255,130,40,.45)'); grad.addColorStop(1, 'rgba(255,90,20,0)');
+  g.fillStyle = grad;
+  g.beginPath(); g.moveTo(w / 2, 4);
+  g.bezierCurveTo(w * 0.95, h * 0.5, w * 0.85, h * 0.95, w / 2, h - 4);
+  g.bezierCurveTo(w * 0.15, h * 0.95, w * 0.05, h * 0.5, w / 2, 4); g.fill();
+});
+const lanternTex = canvasTex(64, 96, (g, w, h) => {
+  const grad = g.createRadialGradient(w / 2, h * 0.62, 2, w / 2, h * 0.5, h * 0.5);
+  grad.addColorStop(0, 'rgba(255,236,170,1)'); grad.addColorStop(0.45, 'rgba(255,160,60,.9)');
+  grad.addColorStop(1, 'rgba(200,70,20,0)');
+  g.fillStyle = grad;
+  g.beginPath(); g.moveTo(w * 0.3, h * 0.18); g.lineTo(w * 0.7, h * 0.18);
+  g.quadraticCurveTo(w * 0.86, h * 0.55, w * 0.68, h * 0.82); g.lineTo(w * 0.32, h * 0.82);
+  g.quadraticCurveTo(w * 0.14, h * 0.55, w * 0.3, h * 0.18); g.fill();
+  const halo = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  halo.addColorStop(0, 'rgba(255,150,60,.25)'); halo.addColorStop(1, 'rgba(255,150,60,0)');
+  g.fillStyle = halo; g.fillRect(0, 0, w, h);
+});
+const smokeTex = canvasTex(64, 64, (g, w) => {
+  const grad = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  grad.addColorStop(0, 'rgba(220,225,235,.5)'); grad.addColorStop(1, 'rgba(220,225,235,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, w, w);
+});
+
+const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, fog: false, depthWrite: false }));
+moon.position.copy(MOON_DIR).multiplyScalar(700); moon.scale.setScalar(46);
+const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9fb1ff, fog: false, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+moonGlow.position.copy(moon.position); moonGlow.scale.setScalar(190);
+scene.add(moonGlow, moon);
+
+// ---------- far bank: tree line, two chedis (bell-shaped stupas) and village lights
+function bankShape() {
+  const s = new THREE.Shape();
+  const W = 420, step = 1.4;
+  s.moveTo(-W, -2);
+  for (let x = -W; x <= W; x += step) {
+    let y = 2.2 + Math.sin(x * 0.07) * 0.9 + Math.sin(x * 0.31) * 0.6 + Math.random() * 1.1;
+    if (Math.abs(x - 30) < 30) y += 2.5 * Math.cos(((x - 30) / 30) * Math.PI / 2);
+    s.lineTo(x, y);
+  }
+  s.lineTo(W, -2); s.lineTo(-W, -2);
+  return s;
+}
+function chedi(cx, scale) {
+  const p = [];
+  const pts = [[-1, 0], [-1, 0.6], [-0.78, 0.7], [-0.75, 1.1], [-0.6, 1.2], [-0.62, 1.9], [-0.5, 2.5], [-0.3, 2.85], [-0.2, 3.0], [-0.17, 3.3], [-0.1, 4.4], [-0.02, 5.4], [0, 5.6]];
+  for (const [x, y] of pts) p.push(new THREE.Vector2(cx + x * scale, y * scale));
+  for (let i = pts.length - 2; i >= 0; i--) p.push(new THREE.Vector2(cx - pts[i][0] * scale, pts[i][1] * scale));
+  return new THREE.Shape(p);
+}
+const bankMat = new THREE.MeshBasicMaterial({ color: 0x03060f, fog: false });
+const bank = new THREE.Group();
+bank.add(new THREE.Mesh(new THREE.ShapeGeometry(bankShape()), bankMat));
+bank.add(new THREE.Mesh(new THREE.ShapeGeometry(chedi(30, 2.6)), bankMat));
+bank.add(new THREE.Mesh(new THREE.ShapeGeometry(chedi(-62, 1.6)), bankMat));
+bank.position.set(0, -0.4, -260);
+scene.add(bank);
+
+{
+  const n = 160, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    pos[i * 3] = rand(-260, 260); pos[i * 3 + 1] = rand(0.2, 1.6); pos[i * 3 + 2] = -258;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffb35c, size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85, depthWrite: false })));
+}
+
+// ---------- water: three.js Water (live mirror reflection) with three.js's photographed water normals
+const waterNormals = new THREE.TextureLoader().load(
+  'textures/waternormals.jpg',
+  undefined, undefined,
+  () => toast('The water texture did not load, so the river looks flat. Serve the folder over http.'),
+);
+waterNormals.wrapS = waterNormals.wrapT = THREE.RepeatWrapping;
+
+const water = new Water(new THREE.PlaneGeometry(2000, 2000), {
+  textureWidth: 1024, textureHeight: 1024,
+  waterNormals,
+  sunDirection: MOON_DIR.clone(),
+  sunColor: 0xdfe5ff,
+  waterColor: 0x031426,
+  distortionScale: 2.2,
+  fog: true,
+});
+water.rotation.x = -Math.PI / 2;
+water.material.uniforms.size.value = 1.6;
+scene.add(water);
+
+// lotus pads along both banks: round leaves with the notch real pads have, veins out from the centre
+const padTex = canvasTex(256, 256, (g, w) => {
+  const c = w / 2;
+  const grad = g.createRadialGradient(c, c, 4, c, c, c);
+  grad.addColorStop(0, '#4f7a33'); grad.addColorStop(0.7, '#2f5a22'); grad.addColorStop(1, '#22431a');
+  g.fillStyle = grad; g.fillRect(0, 0, w, w);
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2;
+    g.strokeStyle = 'rgba(150,190,110,.28)'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * c, c + Math.sin(a) * c); g.stroke();
+  }
+  g.strokeStyle = 'rgba(120,90,40,.5)'; g.lineWidth = 5; g.beginPath(); g.arc(c, c, c - 3, 0, Math.PI * 2); g.stroke();
+});
+const padMat = new THREE.MeshPhysicalMaterial({ map: padTex, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.35 });
+const padGeo = new THREE.CircleGeometry(0.32, 40, 0.12, Math.PI * 2 - 0.24).rotateX(-Math.PI / 2);
+const pads = [];
+for (let i = 0; i < 26; i++) {
+  const side = i % 2 ? 1 : -1;
+  const p = new THREE.Mesh(padGeo, padMat);
+  p.position.set(side * rand(2.2, 6.5), 0.006, rand(-6, 3.8));
+  p.rotation.y = rand(0, Math.PI * 2); p.scale.setScalar(rand(0.6, 1.35));
+  p.userData.phase = rand(0, 6);
+  scene.add(p); pads.push(p);
+}
+
+// ---------- light
+scene.add(new THREE.HemisphereLight(0x8696c8, 0x070b16, 0.45));
+const moonLight = new THREE.DirectionalLight(0xc3cdff, 0.9);
+moonLight.position.copy(MOON_DIR).multiplyScalar(50);
+scene.add(moonLight);
+const LIGHT_POOL = [];
+for (let i = 0; i < 6; i++) {
+  const l = new THREE.PointLight(0xff9a3c, 0, 3.2, 2);
+  scene.add(l); LIGHT_POOL.push(l);
+}
+// a soft show light on your Krathong while it floats in front of you; created once, only its intensity changes
+const SHOW_LIGHT = new THREE.PointLight(0xfff0dc, 0, 4, 2);
+scene.add(SHOW_LIGHT);
+
+// ---------- krathong
+const GEO = {
+  base: new THREE.CylinderGeometry(0.42, 0.37, 0.17, 32, 1),
+  candle: new THREE.CylinderGeometry(0.028, 0.031, 0.25, 14),
+  stick: new THREE.CylinderGeometry(0.005, 0.005, 0.34, 5),
+  tip: new THREE.SphereGeometry(0.011, 6, 5),
+  tag: new THREE.PlaneGeometry(0.34, 0.12),
+  coin: new THREE.CylinderGeometry(0.046, 0.046, 0.008, 40),
+  coinRim: new THREE.TorusGeometry(0.042, 0.0025, 6, 40),
+  knot: new THREE.TorusGeometry(0.008, 0.0022, 6, 18),
+};
+GEO.coinRim.rotateX(Math.PI / 2);
+GEO.base.translate(0, 0.025, 0);
+GEO.wick = new THREE.CylinderGeometry(0.0018, 0.0018, 0.022, 5);
+GEO.drip = new THREE.CapsuleGeometry(0.0055, 0.03, 4, 8);
+GEO.pin = new THREE.SphereGeometry(0.004, 6, 4);
+
+// ---------- surfaces drawn in code, after real banana trunk, banana leaf and candle wax
+// trunk side: pale green-cream with long vertical fibres and the darker outer sheath
+const trunkSideTex = canvasTex(256, 256, (g, w, h) => {
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#d9d6aa'); grad.addColorStop(0.5, '#cfcb98'); grad.addColorStop(1, '#bdb886');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 520; i++) {
+    const x = Math.random() * w;
+    g.strokeStyle = Math.random() < 0.5 ? `rgba(150,140,90,${rand(0.08, 0.3)})` : `rgba(245,242,214,${rand(0.1, 0.35)})`;
+    g.lineWidth = rand(0.4, 1.6);
+    g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rand(-3, 3), h * 0.3, x + rand(-3, 3), h * 0.7, x + rand(-2, 2), h); g.stroke();
+  }
+  for (let i = 0; i < 7; i++) { g.fillStyle = `rgba(110,125,70,${rand(0.05, 0.14)})`; g.fillRect(Math.random() * w, 0, rand(6, 22), h); }
+});
+trunkSideTex.wrapS = THREE.RepeatWrapping; trunkSideTex.repeat.set(3, 1);
+// trunk top: the cut face of a banana stem, concentric leaf sheaths around a pale core, dotted with air chambers
+const trunkTopTex = canvasTex(512, 512, (g, w) => {
+  const c = w / 2;
+  g.fillStyle = '#eee8c9'; g.fillRect(0, 0, w, w);
+  for (let r = c - 4, i = 0; r > 30; r -= rand(14, 22), i++) {
+    const ox = Math.sin(i * 1.7) * 6, oy = Math.cos(i * 1.3) * 6;
+    g.fillStyle = i % 2 ? '#e8e1bd' : '#f3eed5';
+    g.beginPath(); g.ellipse(c + ox, c + oy, r, r * 0.97, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(170,160,110,.55)'; g.lineWidth = 1.6; g.stroke();
+    for (let k = 0; k < r * 0.9; k++) {                                  // air chambers in the sheath
+      const a = Math.random() * Math.PI * 2, rr = r - rand(3, 10);
+      g.fillStyle = `rgba(190,180,135,${rand(0.25, 0.6)})`;
+      g.beginPath(); g.arc(c + ox + Math.cos(a) * rr, c + oy + Math.sin(a) * rr, rand(0.8, 2), 0, Math.PI * 2); g.fill();
+    }
+  }
+  g.lineWidth = 10; g.strokeStyle = '#6f7a3e'; g.beginPath(); g.arc(c, c, c - 5, 0, Math.PI * 2); g.stroke();   // green skin
+});
+// banana leaf: deep glossy green, a pale midrib and fine parallel veins running out to the edge
+const leafTex = canvasTex(256, 256, (g, w, h) => {
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#24501c'); grad.addColorStop(0.5, '#336b27'); grad.addColorStop(1, '#24501c');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  for (let y = -h; y < h * 2; y += 3) {
+    g.strokeStyle = `rgba(150,200,110,${rand(0.08, 0.2)})`; g.lineWidth = rand(0.5, 1.1);
+    g.beginPath(); g.moveTo(w / 2, y); g.lineTo(0, y - w * 0.55); g.moveTo(w / 2, y); g.lineTo(w, y - w * 0.55); g.stroke();
+  }
+  g.fillStyle = 'rgba(190,220,150,.55)'; g.fillRect(w / 2 - 3, 0, 6, h);
+  g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(w * 0.2, 0, w * 0.12, h);
+});
+// candle wax glow: brightest just under the flame, where the wax is soft and lets the light through
+const candleGlowTex = canvasTex(16, 128, (g, w, h) => {
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.18, '#c07a35'); grad.addColorStop(0.55, '#2a1608'); grad.addColorStop(1, '#000000');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+});
+
+const MAT = {
+  trunk: [
+    new THREE.MeshStandardMaterial({ map: trunkSideTex, roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ map: trunkTopTex, roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ color: 0x9d9a6a, roughness: 1 }),
+  ],
+  leaf: new THREE.MeshPhysicalMaterial({ map: leafTex, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.3, side: THREE.DoubleSide }),
+  candle: new THREE.MeshStandardMaterial({ color: 0xf4ecd6, roughness: 0.42, emissive: 0xffa040, emissiveMap: candleGlowTex, emissiveIntensity: 0 }),
+  candleLit: new THREE.MeshStandardMaterial({ color: 0xf4ecd6, roughness: 0.42, emissive: 0xffa040, emissiveMap: candleGlowTex, emissiveIntensity: 1.1 }),
+  wick: new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.9 }),
+  pin: new THREE.MeshStandardMaterial({ color: 0xd8dde4, roughness: 0.25, metalness: 0.8 }),
+  stick: new THREE.MeshStandardMaterial({ color: 0x7c2f22, roughness: 0.8 }),
+  tipLit: new THREE.MeshBasicMaterial({ color: 0xff6a24 }),
+  tipOff: new THREE.MeshStandardMaterial({ color: 0x3a1a12, roughness: 0.9 }),
+  coin: new THREE.MeshStandardMaterial({ color: 0xe6b54a, roughness: 0.32, metalness: 0.55, emissive: 0x3a2706, emissiveIntensity: 0.6 }),
+  hair: new THREE.MeshStandardMaterial({ color: 0x140f0c, roughness: 0.32 }),
+  thread: new THREE.MeshStandardMaterial({ color: 0xc81e2a, roughness: 0.6 }),
+  // fresh petals: a soft velvet sheen
+  crown: new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.6, sheen: 0.7, sheenRoughness: 0.45, sheenColor: 0xffffff }),
+};
+
+// ---------- flowers: each style is its own shape, built once and merged into one mesh per style
+// Every piece is turned into a non-indexed geometry with position, normal, uv and color, so they merge.
+function colored(geo, hex) {
+  if (!geo.attributes.color) {
+    const n = geo.attributes.position.count, c = new THREE.Color(hex), arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+    geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  }
+  return geo.index ? geo.toNonIndexed() : geo;
+}
+const tmpObj = new THREE.Object3D();
+function M(px, py, pz, rx = 0, ry = 0, rz = 0, s = 1) {
+  tmpObj.position.set(px, py, pz); tmpObj.rotation.set(rx, ry, rz); tmpObj.scale.setScalar(s); tmpObj.updateMatrix();
+  return tmpObj.matrix.clone();
+}
+// A petal grows along +y from its base, its outer face towards +z. cup curls the sides inwards,
+// bend curls the tip outwards; colour runs from base to tip.
+function petal(len, wid, cup, bend, point, base, tip, segW = 6, segL = 10) {
+  const g = new THREE.PlaneGeometry(1, 1, segW, segL);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  const c0 = new THREE.Color(base), c1 = new THREE.Color(tip), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) * 2, v = pos.getY(i) + 0.5;
+    const w = wid * petalWidth(v, point) + 0.001;
+    pos.setXYZ(i, u * w / 2, v * len, -cup * u * u * w + bend * v * v * len);
+    c.copy(c0).lerp(c1, Math.pow(v, 1.3));
+    c.multiplyScalar(0.9 + 0.1 * (0.5 + 0.5 * Math.sin(u * 23 + v * 3)));   // fine veins along the petal
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g.toNonIndexed();
+}
+// count petals in a ring around the y axis, `open` radians away from upright, starting `radius` out
+function petalRing(out, geo, count, radius, y, open, offset = 0, parent = null) {
+  for (let i = 0; i < count; i++) {
+    const a = ((i + offset) / count) * Math.PI * 2;
+    const g = geo.clone().applyMatrix4(M(0, 0, radius, open)).applyMatrix4(M(0, y, 0, 0, Math.PI / 2 - a));
+    out.push(parent ? g.applyMatrix4(parent) : g);
+  }
+}
+// a matrix that stands a flower (built facing +y) at p, facing direction n
+function standAt(p, n, s = 1) {
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n.clone().normalize());
+  return new THREE.Matrix4().compose(p, q, new THREE.Vector3(s, s, s));
+}
+
+function lotusCrown() {
+  const out = [];
+  petalRing(out, petal(0.2, 0.12, 0.45, 0.1, 1.4, 0xfff3f1, 0xe1527f), 8, 0.1, 0.11, 0.85);
+  petalRing(out, petal(0.18, 0.1, 0.5, 0.08, 1.4, 0xfff7f5, 0xec7699), 8, 0.08, 0.115, 0.55, 0.5);
+  petalRing(out, petal(0.15, 0.085, 0.6, 0.05, 1.5, 0xfffafa, 0xf39ab5), 6, 0.06, 0.12, 0.25, 0.25);
+  return out;
+}
+function jasmineCrown() {
+  const out = [];
+  const flower = [];
+  petalRing(flower, petal(0.032, 0.018, 0.12, 0.35, 1, 0xfffdf6, 0xffffff, 3, 5), 5, 0.004, 0, 1.3);
+  flower.push(colored(new THREE.SphereGeometry(0.005, 6, 4), 0xeadc9a));
+  const one = mergeGeometries(flower);
+  const bud = colored(new THREE.SphereGeometry(0.009, 6, 5).scale(1, 2.3, 1), 0xf6efd8);
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < 40; i++) {
+    const r = 0.07 + 0.17 * Math.sqrt(i / 39), a = i * golden;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (z > 0.18 && Math.abs(x) < 0.16) continue;               // keep the front open for the offerings
+    const y = 0.12 + 0.11 * (1 - (r / 0.26) ** 2);
+    const p = new THREE.Vector3(x, y, z), n = new THREE.Vector3(x * 2.2, 1, z * 2.2);
+    out.push(one.clone().applyMatrix4(standAt(p, n, rand(0.9, 1.15))));
+    if (i % 2) out.push(bud.clone().applyMatrix4(standAt(p.clone().add(new THREE.Vector3(0.012, 0.004, -0.01)), n)));
+  }
+  for (let i = 0; i < 30; i++) {                                  // a garland of buds around the rim
+    const a = (i / 30) * Math.PI * 2;
+    if (Math.sin(a) > 0.5 && Math.abs(Math.cos(a)) < 0.6) continue; // the garland leaves the front open too
+    out.push(bud.clone().applyMatrix4(standAt(new THREE.Vector3(Math.cos(a) * 0.3, 0.12, Math.sin(a) * 0.3), new THREE.Vector3(-Math.sin(a), 0.2, Math.cos(a)))));
+  }
+  return out;
+}
+function marigoldHead(r, detail) {
+  const g = new THREE.IcosahedronGeometry(r, detail);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  const deep = new THREE.Color(0xcf5d06), bright = new THREE.Color(0xffb52e), c = new THREE.Color(), d = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    d.fromBufferAttribute(pos, i).normalize();
+    const ruffle = Math.abs(Math.sin(d.x * 31) * Math.sin(d.y * 37 + 1) * Math.sin(d.z * 29 + 2));
+    const k = r * (0.86 + 0.24 * ruffle);
+    pos.setXYZ(i, d.x * k, d.y * k * 0.78, d.z * k);
+    c.copy(deep).lerp(bright, Math.min(1, ruffle * 1.4) * (0.55 + 0.45 * Math.max(d.y, 0)));
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+function marigoldCrown() {
+  const out = [];
+  const big = marigoldHead(0.062, 3), small = marigoldHead(0.046, 2);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    out.push(big.clone().applyMatrix4(M(Math.cos(a) * 0.14, 0.16, Math.sin(a) * 0.14)));
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const x = Math.cos(a) * 0.25, z = Math.sin(a) * 0.25;
+    if (z > 0.15 && Math.abs(x) < 0.17) continue;               // keep the front open for the offerings
+    out.push(small.clone().applyMatrix4(M(x, 0.135, z)));
+  }
+  return out;
+}
+function orchidFlower() {
+  const out = [];
+  const sepal = petal(0.05, 0.02, 0.2, 0.08, 0.8, 0xfbf2ff, 0xb35fd3);
+  const wide = petal(0.048, 0.036, 0.25, 0.06, 0.8, 0xfbf2ff, 0xa94fcb);
+  const lip = petal(0.034, 0.03, 0.75, 0.15, 0.9, 0xf6dcff, 0x5c1474);
+  // built facing +z, then turned so the flower faces +y like the others
+  const face = M(0, 0, 0, -Math.PI / 2);
+  for (const deg of [90, 210, 330]) out.push(sepal.clone().applyMatrix4(M(0, 0, 0, 0, 0, (deg - 90) * Math.PI / 180)).applyMatrix4(face));
+  for (const deg of [30, 150]) out.push(wide.clone().applyMatrix4(M(0, 0, 0, 0, 0, (deg - 90) * Math.PI / 180)).applyMatrix4(face));
+  out.push(lip.clone().applyMatrix4(M(0, 0, 0.004, 0.35, 0, Math.PI)).applyMatrix4(face));
+  out.push(colored(new THREE.SphereGeometry(0.006, 6, 4), 0xfff6d8).applyMatrix4(M(0, 0.006, 0)));
+  return mergeGeometries(out);
+}
+function orchidCrown() {
+  const out = [];
+  const flower = orchidFlower();
+  const stem = 0x5f8a3a;
+  for (const deg of [150, 270, 30]) {                            // three sprays, none over the front (90°)
+    const a = deg * Math.PI / 180, dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const curve = new THREE.CatmullRomCurve3([
+      dir.clone().multiplyScalar(0.06).setY(0.12), dir.clone().multiplyScalar(0.1).setY(0.27),
+      dir.clone().multiplyScalar(0.19).setY(0.33), dir.clone().multiplyScalar(0.27).setY(0.28),
+    ]);
+    out.push(colored(new THREE.TubeGeometry(curve, 20, 0.0035, 5), stem));
+    [0.35, 0.55, 0.75, 0.95].forEach((t, i) => {
+      const p = curve.getPoint(t), n = dir.clone().add(new THREE.Vector3(0, 0.5, 0));
+      out.push(flower.clone().applyMatrix4(standAt(p, n, 1.15 - i * 0.12)));
+    });
+  }
+  for (let i = 0; i < 7; i++) {                                   // loose blooms around the rim
+    const a = (i / 7) * Math.PI * 2 + 0.4;
+    const x = Math.cos(a) * 0.22, z = Math.sin(a) * 0.22;
+    if (z > 0.15 && Math.abs(x) < 0.17) continue;
+    out.push(flower.clone().applyMatrix4(standAt(new THREE.Vector3(x, 0.13, z), new THREE.Vector3(x, 0.6, z))));
+  }
+  return out;
+}
+const CROWN_BUILDERS = { lotus: lotusCrown, jasmine: jasmineCrown, marigold: marigoldCrown, orchid: orchidCrown };
+const crowns = {};
+function crownFor(style) {
+  return crowns[style] || (crowns[style] = mergeGeometries(CROWN_BUILDERS[style]().map((g) => colored(g, 0xffffff))));
+}
+// the hair: a small lock of black hair tied with red thread, merged once
+let hairGeo = null;
+function hairLock() {
+  if (hairGeo) return hairGeo;
+  const strands = [];
+  for (let i = 0; i < 16; i++) {
+    const off = (i / 15 - 0.5) * 0.018, ph = Math.random() * 6, amp = rand(0.004, 0.009);
+    const pts = [];
+    for (let k = 0; k <= 8; k++) {
+      const s = k / 8;
+      pts.push(new THREE.Vector3(s * 0.15 - 0.075, 0.003 + Math.sin(s * 9 + ph) * 0.0015, off * (1 - Math.abs(s - 0.5) * 1.2) + Math.sin(s * 7 + ph) * amp));
+    }
+    strands.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0014, 3).toNonIndexed());
+  }
+  return (hairGeo = mergeGeometries(strands));
+}
+// the leaf wall: banana leaf folded into pointed pleats ("nok"), three tiers overlapping like scales,
+// each pleat with a raised fold down its middle, the lowest tier pinned to the trunk
+function pleat(w, h, d) {
+  const L = [-w, 0, 0], R = [w, 0, 0], C = [0, 0, d], T = [0, h, 0];
+  const tris = [L, C, T, C, R, T, L, T, R];
+  const pos = new Float32Array(tris.flat()), uv = new Float32Array(tris.flatMap((p) => [p[0] / (2 * w) + 0.5, p[1] / h]));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+let leafWallGeo = null, pinGeo = null;
+function leafWall() {
+  if (leafWallGeo) return leafWallGeo;
+  const out = [];
+  petalRing(out, pleat(0.085, 0.2, 0.035), 16, 0.4, -0.02, 0.55);
+  petalRing(out, pleat(0.08, 0.18, 0.032), 16, 0.37, 0.04, 0.42, 0.5);
+  petalRing(out, pleat(0.07, 0.15, 0.028), 16, 0.34, 0.09, 0.3);
+  leafWallGeo = mergeGeometries(out);
+  const pins = [];
+  petalRing(pins, GEO.pin.clone().translate(0, 0.03, 0.04).toNonIndexed(), 16, 0.4, -0.02, 0.55);
+  pinGeo = mergeGeometries(pins);
+  return leafWallGeo;
+}
+function wishTagTexture(text) {
+  return canvasTex(512, 180, (g, w, h) => {
+    g.fillStyle = '#ece3c4'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#8b7a4e'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#3a2c14'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = 54; g.font = `500 ${size}px Sarabun, sans-serif`;
+    const t = text.length > 42 ? text.slice(0, 41) + '…' : text;
+    while (g.measureText(t).width > w - 50 && size > 22) { size -= 2; g.font = `500 ${size}px Sarabun, sans-serif`; }
+    g.fillText(t, w / 2, h / 2 + 2);
+  });
+}
+const flameMat = new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+const haloMat = new THREE.SpriteMaterial({ map: glowTex, color: 0xff9b45, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 });
+const smokeMat = new THREE.SpriteMaterial({ map: smokeTex, depthWrite: false, transparent: true, opacity: 0.0 });
+
+// opts: { style, wish, coin, hair, lit }
+function makeKrathong(opts) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(GEO.base, MAT.trunk));
+  g.add(new THREE.Mesh(leafWall(), MAT.leaf), new THREE.Mesh(pinGeo, MAT.pin));
+  g.add(new THREE.Mesh(crownFor(opts.style), MAT.crown));
+  // the candle stands in the middle of the flowers, the three incense sticks just behind it
+  const candle = new THREE.Mesh(GEO.candle, opts.lit ? MAT.candleLit : MAT.candle); candle.position.set(0, 0.235, 0); g.add(candle);
+  const wick = new THREE.Mesh(GEO.wick, MAT.wick); wick.position.set(0, 0.371, 0); g.add(wick);
+  for (const [a, y, s] of [[0.4, 0.31, 1], [2.3, 0.29, 0.8], [4.4, 0.32, 0.65]]) {    // wax drips down the side
+    const d = new THREE.Mesh(GEO.drip, candle.material);
+    d.position.set(Math.cos(a) * 0.029, y, Math.sin(a) * 0.029); d.scale.set(1, s, 1);
+    g.add(d);
+  }
+  const flame = new THREE.Sprite(flameMat); flame.position.set(0, 0.405, 0); flame.scale.set(0.06, 0.12, 1); g.add(flame);
+  const halo = new THREE.Sprite(haloMat); halo.position.copy(flame.position); halo.scale.setScalar(0.75); g.add(halo);
+  const tips = [], smoke = [];
+  for (let i = 0; i < 3; i++) {
+    const s = new THREE.Mesh(GEO.stick, MAT.stick);
+    s.position.set((i - 1) * 0.035, 0.27, -0.075); s.rotation.z = (i - 1) * 0.12; s.rotation.x = -0.12;
+    const tip = new THREE.Mesh(GEO.tip, opts.lit ? MAT.tipLit : MAT.tipOff); tip.position.y = 0.17; s.add(tip);
+    tips.push(tip); g.add(s);
+  }
+  // the offerings sit in the open space at the front, facing you
+  if (opts.coin) {
+    const c = new THREE.Group(); c.name = 'coin';
+    c.add(new THREE.Mesh(GEO.coin, MAT.coin), new THREE.Mesh(GEO.coinRim, MAT.coin));
+    c.position.set(-0.075, 0.118, 0.255); c.rotation.set(0.35, 0, 0.1);
+    g.add(c);
+  }
+  if (opts.hair) {
+    const h = new THREE.Group(); h.name = 'hair';
+    h.add(new THREE.Mesh(hairLock(), MAT.hair));
+    const knot = new THREE.Mesh(GEO.knot, MAT.thread); knot.rotation.y = Math.PI / 2; h.add(knot);
+    h.position.set(0.075, 0.116, 0.255); h.rotation.set(0.25, -0.35, 0);
+    g.add(h);
+  }
+  if (opts.wish) {
+    const tag = new THREE.Mesh(GEO.tag, new THREE.MeshStandardMaterial({ map: wishTagTexture(opts.wish), roughness: 0.8, emissive: 0x3a3020, emissiveIntensity: 0.4 }));
+    tag.material.userData.owned = true; tag.material.map.userData.owned = true;
+    tag.position.set(0, 0.13, 0.4); tag.rotation.x = -0.5;
+    g.add(tag);
+  }
+  const lit = opts.lit ? 1 : 0;
+  flame.visible = halo.visible = Boolean(lit);
+  g.userData = { flame, halo, tips, smoke, phase: Math.random() * 100, spin: rand(-0.05, 0.05), drop: 0, lit, litTarget: lit };
+  return g;
+}
+function lightKrathong(mesh) {
+  const u = mesh.userData;
+  u.litTarget = 1;
+  u.flame.visible = u.halo.visible = true;
+  for (const t of u.tips) t.material = MAT.tipLit;
+  mesh.traverse((o) => { if (o.material === MAT.candle) o.material = MAT.candleLit; });
+  for (const t of u.tips) {
+    const p = new THREE.Sprite(smokeMat.clone());
+    p.material.userData.owned = true;
+    p.userData = { tip: t, age: Math.random() * 3 };
+    u.smoke.push(p); mesh.add(p);
+  }
+}
+// Frees only what this Krathong owns (its wish tag, smoke and sparkles, marked userData.owned). Every
+// other material and texture is shared by all Krathongs and must stay, or the browser rebuilds its shader.
+function disposeKrathong(mesh) {
+  mesh.traverse((o) => {
+    const m = o.material;
+    if (!m || Array.isArray(m) || !m.userData.owned) return;
+    if (m.map && m.map.userData.owned) m.map.dispose();       // smoke and sparkles share their textures
+    m.dispose();
+  });
+}
+
+// ---------- the river: other people's krathongs drift away and never come back
+const krathongs = [];
+function addRiverKrathong(opts, x, z, dropIn) {
+  const mesh = makeKrathong({ ...opts, lit: true });
+  mesh.rotation.y = rand(0, Math.PI * 2);
+  if (dropIn) mesh.userData.drop = 1;
+  scene.add(mesh);
+  const k = { mesh, s: { x, z, vx: 0, vz: 0, flow: rand(0.75, 1.25) } };
+  krathongs.push(k);
+  return k;
+}
+function removeKrathong(k) {
+  scene.remove(k.mesh); disposeKrathong(k.mesh);
+  krathongs.splice(krathongs.indexOf(k), 1);
+}
+const randomStyle = () => STYLE_KEYS[Math.floor(Math.random() * STYLE_KEYS.length)];
+for (let i = 0; i < 18; i++) addRiverKrathong({ style: randomStyle() }, rand(-11, 11), rand(RIVER.farZ + 5, -3), false);
+let nextNeighbour = 1;
+const FAR_Z = RIVER.farZ;
+
+// ---------- your Krathong: it floats in front of you while you prepare it, then goes down to the water
+const opts = { style: 'lotus', wish: '', coin: true, hair: false };
+// hero: { mesh, mode: 'hover' | 'descend' | 'water', t, from, drag, lean, turn, appear } while it is still yours
+let hero = null;
+function spawnHero() {
+  const mesh = makeKrathong({ ...opts, lit: false });
+  mesh.rotation.y = 0.5;
+  mesh.scale.setScalar(0.001);
+  scene.add(mesh);
+  hero = { mesh, mode: 'hover', t: 0, from: new THREE.Vector3(), drag: 0, lean: 0, turn: 0.45, appear: 0 };
+}
+// added: 'coin' or 'hair' when that offering was just put in, so it drops into place
+function rebuildHero(added) {
+  if (!hero) return;
+  const old = hero.mesh;
+  const mesh = makeKrathong({ ...opts, lit: false });
+  mesh.rotation.copy(old.rotation); mesh.position.copy(old.position); mesh.scale.copy(old.scale);
+  mesh.userData.phase = old.userData.phase;
+  const piece = added && mesh.getObjectByName(added);
+  if (piece) { piece.userData.restY = piece.position.y; piece.userData.fall = 1; }
+  scene.remove(old); disposeKrathong(old);
+  scene.add(mesh); hero.mesh = mesh;
+}
+const sparkles = [];
+function sparkle(parent, at) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff0c0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  s.material.userData.owned = true;
+  s.position.copy(at); parent.add(s);
+  sparkles.push({ s, age: 0 });
+}
+spawnHero();
+
+// ---------- khom loy lanterns rising from the far bank
+const lanterns = [];
+const lanternMat = new THREE.SpriteMaterial({ map: lanternTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
+function resetLantern(l, anywhere) {
+  l.position.set(rand(-160, 160), anywhere ? rand(2, 80) : rand(0, 4), rand(-240, -60));
+  l.userData = { rise: rand(0.5, 1.1), sway: rand(0, 6), drift: rand(0.1, 0.4) };
+  const d = -l.position.z;
+  l.scale.set(d * 0.012, d * 0.018, 1);
+}
+for (let i = 0; i < 46; i++) {
+  const l = new THREE.Sprite(lanternMat); resetLantern(l, true); scene.add(l); lanterns.push(l);
+}
+
+// ---------- fireworks when you let go
+const bursts = [];
+const BURST_COLORS = [[0xffd680, 0xff9d68, 0xfff1ce], [0xffa4cf, 0xf978b7, 0xffe0dd], [0xc9a7ff, 0x91bfff, 0xfff0cd]];
+function burst(at, palette) {
+  const n = 110, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), vel = [];
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    pos[i * 3] = at.x; pos[i * 3 + 1] = at.y; pos[i * 3 + 2] = at.z;
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(rand(-1, 1)), sp = i < 80 ? rand(7, 9) : rand(2.5, 5);
+    vel.push(new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)).multiplyScalar(sp));
+    c.setHex(palette[i % palette.length]); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.PointsMaterial({ size: 1.1, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const pts = new THREE.Points(g, m);
+  scene.add(pts);
+  bursts.push({ pts, vel, age: 0, life: 2.4 });
+  boom();
+}
+function fireworks(side) {
+  const xs = [-0.4, 0.15, 0.55].map((f) => f * (portrait ? 24 : 60) * (side || 1) - (portrait ? 10 : 0));
+  [0.25, 0.9, 1.6].forEach((delay, i) => setTimeout(() => burst(new THREE.Vector3(xs[i], rand(13, 19), rand(-100, -80)), BURST_COLORS[i]), delay * 1000));
+}
+
+// ---------- ripples on the water
+const ripples = [];
+const rippleGeo = new THREE.RingGeometry(0.92, 1, 48); rippleGeo.rotateX(-Math.PI / 2);
+function addRipple(x, z, strength = 1) {
+  const m = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: 0xcfd8ff, transparent: true, opacity: 0.28 * strength, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.position.set(x, 0.012, z); m.scale.setScalar(0.08);
+  scene.add(m); ripples.push({ m, age: 0, life: 1.8 + strength * 0.6, grow: 0.9 + strength * 0.5, a: 0.28 * strength });
+}
+
+// ---------- sound: a small Thai piphat-style ensemble, all synthesized in the browser
+// ranat ek (wooden xylophone) leads, khong wong (circle of small gongs) plays the main notes on the beat,
+// ching (small cymbals) keeps time: open "ching", damped "chap". Original tunes in Thai seven-tone tuning.
+// Plus the fireworks and the splash of your Krathong. No wind or noise bed.
+let audio = null, soundOn = false;
+function startAudio() {
+  if (audio) { audio.ctx.resume(); return; }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;      // white noise, for mallet clicks and fireworks
+  // an open-air echo off the water
+  const delay = ctx.createDelay(1.5); delay.delayTime.value = 0.31;
+  const fb = ctx.createGain(); fb.gain.value = 0.3;
+  const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 2600;
+  const wet = ctx.createGain(); wet.gain.value = 0.35;
+  delay.connect(damp).connect(fb).connect(delay); damp.connect(wet).connect(master);
+  audio = { ctx, master, delay, buf, beat: 0, next: ctx.currentTime + 0.15, phrase: null, prevEnd: 5 };
+}
+// one struck partial: a sine that rings and decays
+function partial(freq, when, vol, decay, detune = 1) {
+  const { ctx, master, delay } = audio;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = freq * detune;
+  g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(vol, when + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + decay);
+  o.connect(g); g.connect(master); g.connect(delay);
+  o.start(when); o.stop(when + decay + 0.05);
+}
+function click(when, freq, vol, len) {
+  const { ctx, master, buf } = audio;
+  const s = ctx.createBufferSource(); s.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+  const g = ctx.createGain(); g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+  s.connect(f).connect(g).connect(master); s.start(when, Math.random() * 2); s.stop(when + len + 0.02);
+}
+// ranat ek: a hard-mallet wooden bar. Tuned bars ring at about 1, 3.9 and 9.2 times the note, the upper ones briefly.
+function ranat(freq, when, vol = 0.05) {
+  partial(freq, when, vol, 0.85);
+  partial(freq * 3.93, when, vol * 0.32, 0.22);
+  partial(freq * 9.2, when, vol * 0.1, 0.07);
+  click(when, 2400, vol * 0.5, 0.02);
+}
+// khong wong: a small bossed bronze gong, long ring with a slow shimmer from two slightly detuned bodies
+function khong(freq, when, vol = 0.04) {
+  partial(freq, when, vol, 2.6); partial(freq, when, vol * 0.6, 2.4, 1.004);
+  partial(freq * 2.02, when, vol * 0.4, 1.4); partial(freq * 2.98, when, vol * 0.18, 0.9);
+  click(when, 900, vol * 0.4, 0.03);
+}
+// ching: a pair of small thick cymbals. open = "ching" rings; closed = "chap" is damped at once.
+function ching(when, open, vol = 0.02) {
+  const decay = open ? 0.9 : 0.07;
+  for (const [f, g] of [[2960, 1], [4130, 0.7], [5390, 0.5], [7040, 0.3]]) partial(f, when, vol * g, decay);
+  click(when, 6000, vol * (open ? 0.6 : 1.2), open ? 0.05 : 0.04);
+}
+const BASE_HZ = 293.7;                           // roughly the pitch the ranat ek's lower notes sit on
+const BEAT = 60 / 66;                            // a slow, festival-night tempo
+function scheduleBeat() {
+  const a = audio, when = a.next, i = a.beat % 8;
+  if (i === 0) { a.phrase = makePhrase(Math.random, 8, a.prevEnd); a.prevEnd = a.phrase[7]; }
+  const k = a.phrase[i], nextK = i < 7 ? a.phrase[i + 1] : k;
+  const f = thaiPitch(BASE_HZ, k);
+  khong(f / 2, when, i === 7 ? 0.05 : 0.035);                       // main note an octave below
+  if (i === 7) {                                                      // kro: the ranat rolls on the final note
+    for (let r = 0; r < 8; r++) ranat(f, when + r * BEAT / 8, 0.045 * (1 - r / 12));
+  } else {
+    ranat(f, when, 0.05);
+    ranat(thaiPitch(BASE_HZ, Math.round((k + nextK) / 2)), when + BEAT / 2, 0.04);
+    if (i % 2 === 0) ranat(f * 2, when + BEAT * 0.75, 0.022);        // octave flourish
+  }
+  ching(when + BEAT / 2, true);                                       // "ching" off the beat
+  if (i % 2 === 1) ching(when, false);                                // "chap" on the strong beats
+  a.beat += 1; a.next += BEAT;
+}
+function plop() {
+  if (!audio || !soundOn) return;
+  const { ctx, master } = audio, t = ctx.currentTime;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.18);
+  g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  o.connect(g).connect(master); o.start(t); o.stop(t + 0.3);
+}
+function tink() {
+  if (!audio || !soundOn) return;
+  ching(audio.ctx.currentTime + 0.01, true, 0.03);
+}
+function chime() {
+  if (!audio || !soundOn) return;
+  const t = audio.ctx.currentTime;
+  [7, 8, 9, 10].forEach((k, i) => ranat(thaiPitch(BASE_HZ, k), t + 0.02 + i * 0.13, 0.05));
+  khong(thaiPitch(BASE_HZ, 5), t + 0.02, 0.05);
+}
+function boom() {
+  if (!audio || !soundOn) return;
+  const { ctx, master, buf } = audio, t = ctx.currentTime;
+  const s = ctx.createBufferSource(); s.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+  s.connect(f).connect(g).connect(master); s.start(t, rand(0, 2)); s.stop(t + 1.2);
+}
+function setSound(on) {
+  soundOn = on;
+  const btn = document.getElementById('sound');
+  btn.textContent = on ? 'Thai music on' : 'Thai music off';
+  btn.setAttribute('aria-pressed', String(on));
+  try {
+    if (on) { startAudio(); audio.next = Math.max(audio.next, audio.ctx.currentTime + 0.15); }
+    if (audio) audio.master.gain.setTargetAtTime(on ? 0.7 : 0, audio.ctx.currentTime, 0.3);
+  } catch (e) { soundOn = false; btn.textContent = 'Sound not available'; btn.disabled = true; }
+}
+
+// ---------- the ritual: prepare, light, wish, let go
+const $ = (id) => document.getElementById(id);
+const wishEl = $('wish'), wishCount = $('wishCount'), chipsEl = $('chips');
+const statusEl = $('status'), sentWishEl = $('sentWish'), hintEl = $('hint'), toastEl = $('toast');
+const actionBtn = $('action'), actionLabel = $('actionLabel');
+const STEP_ORDER = ['prepare', 'lit', 'wished', 'released'];
+const TEXT = {
+  prepare: {
+    hint: 'Drag to turn your Krathong and look at it',
+    status: 'Choose the flowers and what to put inside. Write a wish if you want to.',
+    action: 'Light the candle and incense',
+  },
+  lit: {
+    hint: 'Hold the button and make your wish silently',
+    status: 'The candle and three incense sticks are lit. Put your hands together and make your wish.',
+    action: 'Hold to make your wish',
+  },
+  lowering: {
+    hint: 'Your Krathong goes down to the water',
+    status: 'Your wish is made. Your Krathong goes down to the water’s edge.',
+    action: 'Going down to the water',
+  },
+  wished: {
+    hint: 'Swipe the water to give your Krathong to the river',
+    status: 'Swipe the water to let it go. Once it leaves your hands, it does not come back.',
+    action: 'Let it go',
+  },
+  released: {
+    hint: 'Watch your Krathong float away',
+    status: 'Your Krathong is on its way down the river.',
+    action: 'Floating away',
+  },
+  gone: {
+    hint: 'Float another Krathong when you are ready',
+    status: 'Your candle stayed lit until it drifted out of sight. A good year is coming.',
+    action: 'Float another Krathong',
+  },
+};
+let state = 'prepare', floated = 0, journey = null, lastWish = '', toastTimer = 0, snapshot = null;
+
+// After you let go the river is left alone: no touch, drag or mouse drift until "Float another Krathong".
+const riverLocked = () => state === 'released' || state === 'gone';
+function setState(next) {
+  state = next;
+  canvas.style.cursor = riverLocked() ? 'default' : '';
+  const t = TEXT[next];
+  hintEl.textContent = t.hint;
+  statusEl.textContent = t.status;
+  actionLabel.textContent = t.action;
+  actionBtn.disabled = next === 'released' || next === 'lowering';
+  actionBtn.style.setProperty('--p', 0);
+  $('prepare').hidden = next !== 'prepare';
+  $('after').hidden = next !== 'gone';
+  sentWishEl.hidden = !((next === 'released' || next === 'gone') && lastWish);
+  sentWishEl.textContent = lastWish ? `“${lastWish}”` : '';
+  const at = STEP_ORDER.indexOf(next === 'gone' ? 'released' : next === 'lowering' ? 'wished' : next);
+  for (const li of $('steps').children) {
+    const i = STEP_ORDER.indexOf(li.dataset.step);
+    li.classList.toggle('done', i < at || next === 'gone');
+    if (i === at && next !== 'gone') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  }
+}
+function toast(text) {
+  toastEl.textContent = text; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+}
+
+for (const key of STYLE_KEYS) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.id = `chip-${key}`; b.dataset.key = key;
+  b.setAttribute('aria-pressed', String(key === opts.style));
+  const dot = document.createElement('span'); dot.className = 'dot';
+  dot.style.background = `#${STYLES[key].chip.toString(16).padStart(6, '0')}`;
+  b.append(dot, document.createTextNode(STYLES[key].name));
+  b.addEventListener('click', () => {
+    opts.style = key;
+    for (const c of chipsEl.children) c.setAttribute('aria-pressed', String(c.dataset.key === key));
+    rebuildHero();
+  });
+  chipsEl.append(b);
+}
+for (const [id, key] of [['offerCoin', 'coin'], ['offerHair', 'hair']]) {
+  $(id).addEventListener('click', (e) => {
+    opts[key] = !opts[key];
+    e.currentTarget.setAttribute('aria-pressed', String(opts[key]));
+    rebuildHero(opts[key] ? key : null);
+  });
+}
+let wishTimer = 0;
+wishEl.addEventListener('input', () => {
+  wishCount.textContent = `${wishEl.value.length} / 80`;
+  clearTimeout(wishTimer);
+  wishTimer = setTimeout(() => { opts.wish = wishEl.value.trim(); rebuildHero(); }, 250);
+});
+
+// step 2: light the candle and the three incense sticks
+function light() {
+  clearTimeout(wishTimer);
+  opts.wish = wishEl.value.trim();
+  rebuildHero();
+  lightKrathong(hero.mesh);
+  chime();
+  setState('lit');
+}
+// step 3: press and hold to wai and make the wish
+const HOLD_MS = 1800;
+let hold = null;
+function holdStart() {
+  if (state !== 'lit' || hold) return;
+  hold = { t0: performance.now() };
+  hintEl.textContent = 'Make your wish silently…';
+  const tick = () => {
+    if (!hold) return;
+    const p = Math.min(1, (performance.now() - hold.t0) / HOLD_MS);
+    actionBtn.style.setProperty('--p', p);
+    if (p >= 1) { hold = null; wished(); return; }
+    hold.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function holdCancel() {
+  if (!hold) return;
+  cancelAnimationFrame(hold.raf); hold = null;
+  actionBtn.style.setProperty('--p', 0);
+  if (state === 'lit') { hintEl.textContent = TEXT.lit.hint; toast('Keep holding until your wish is made'); }
+}
+// The click that ends a completed hold must not also count as "Let it go".
+let swallowClick = false;
+function wished() {
+  swallowClick = true;
+  lastWish = opts.wish;
+  chime();
+  hero.mode = 'descend'; hero.t = 0; hero.from.copy(hero.mesh.position);
+  setState('lowering');
+}
+function landed() {
+  hero.mode = 'water';
+  hero.mesh.scale.setScalar(1);
+  addRipple(ANCHOR.x, ANCHOR.z, 1.2);
+  setTimeout(() => addRipple(ANCHOR.x, ANCHOR.z, 0.8), 260);
+  plop();
+  setState('wished');
+}
+// step 4: let it go. From here on it belongs to the river.
+function release(dx, dy) {
+  if (state !== 'wished' || !hero || hero.mode !== 'water') return;
+  renderer.render(scene, camera);
+  snapshot = document.createElement('canvas');
+  snapshot.width = canvas.width; snapshot.height = canvas.height;
+  snapshot.getContext('2d').drawImage(canvas, 0, 0);
+  const v = releaseVelocity(dx, dy, innerWidth);
+  const k = { mesh: hero.mesh, s: { x: ANCHOR.x + hero.drag, z: ANCHOR.z, vx: v.vx, vz: v.vz, flow: 1.35 }, mine: true };
+  krathongs.push(k);
+  hero = null;
+  journey = { k, t: 0 };
+  addRipple(k.s.x, k.s.z, 1.3);
+  setTimeout(() => addRipple(k.s.x, k.s.z, 0.9), 260);
+  plop();
+  fireworks(Math.sign(dx) || 1);
+  floated += 1;
+  $('tally').textContent = `You have floated ${floated} Krathong${floated === 1 ? '' : 's'} tonight`;
+  setState('released');
+}
+function another() {
+  journey = null;
+  wishEl.value = ''; wishCount.textContent = '0 / 80';
+  opts.wish = ''; lastWish = ''; snapshot = null;
+  spawnHero();
+  setState('prepare');
+}
+
+actionBtn.addEventListener('click', () => {
+  if (swallowClick) { swallowClick = false; return; }
+  if (state === 'prepare') light();
+  else if (state === 'wished') release(0, -innerWidth * 0.3);
+  else if (state === 'gone') another();
+});
+const endHold = () => { holdCancel(); if (swallowClick) setTimeout(() => { swallowClick = false; }, 80); };
+actionBtn.addEventListener('pointerdown', (e) => { if (state === 'lit') { e.preventDefault(); actionBtn.setPointerCapture(e.pointerId); holdStart(); } });
+actionBtn.addEventListener('pointerup', endHold);
+actionBtn.addEventListener('pointercancel', endHold);
+actionBtn.addEventListener('keydown', (e) => { if (state === 'lit' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) holdStart(); } });
+actionBtn.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); endHold(); } });
+actionBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+$('sound').addEventListener('click', () => setSound(!soundOn));
+$('collapse').addEventListener('click', (e) => {
+  const btn = e.currentTarget, open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', String(open));
+  btn.setAttribute('aria-label', open ? 'Hide the card' : 'Show the card');
+  $('panelBody').hidden = !open;
+});
+
+// ---------- picture: a 4:5 poster of your Krathong at the moment you let it go
+const shotEl = $('shot'), shotImg = $('shotImg'), shareBtn = $('shareBtn');
+let shotBlob = null;
+async function makePicture() {
+  try { await Promise.all([document.fonts.load('700 80px Charm'), document.fonts.load('italic 400 40px Sarabun'), document.fonts.load('400 30px Marcellus')]); } catch (e) { /* fonts fall back */ }
+  const W = 1080, H = 1350;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  let src = snapshot;
+  if (!src) { renderer.render(scene, camera); src = canvas; }
+  const sw = src.width, sh = src.height;
+  const scale = Math.max(W / sw, H / sh), dw = sw * scale, dh = sh * scale;
+  g.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  const fade = g.createLinearGradient(0, H * 0.55, 0, H);
+  fade.addColorStop(0, 'rgba(4,8,20,0)'); fade.addColorStop(1, 'rgba(4,8,20,.88)');
+  g.fillStyle = fade; g.fillRect(0, 0, W, H);
+  const top = g.createLinearGradient(0, 0, 0, H * 0.2);
+  top.addColorStop(0, 'rgba(4,8,20,.6)'); top.addColorStop(1, 'rgba(4,8,20,0)');
+  g.fillStyle = top; g.fillRect(0, 0, W, H * 0.2);
+  g.textAlign = 'center';
+  g.fillStyle = '#eab04f'; g.font = '700 96px Charm, Sarabun, serif';
+  g.fillText('ลอยกระทง', W / 2, 130);
+  if ($('withWish').checked && lastWish) {
+    g.fillStyle = '#f6ecd4'; g.font = 'italic 400 42px Sarabun, sans-serif';
+    const chars = Array.from(`“${lastWish}”`), lines = [];
+    let line = '';
+    for (const ch of chars) {
+      if (g.measureText(line + ch).width > W - 160) { const sp = line.lastIndexOf(' '); lines.push(sp > 0 ? line.slice(0, sp) : line); line = (sp > 0 ? line.slice(sp + 1) : '') + ch; }
+      else line += ch;
+    }
+    lines.push(line);
+    lines.slice(0, 2).forEach((l, i) => g.fillText(l, W / 2, H - 150 + i * 54));
+  } else {
+    g.fillStyle = '#f6ecd4'; g.font = 'italic 400 42px Sarabun, sans-serif';
+    g.fillText('May your wish come true', W / 2, H - 130);
+  }
+  g.fillStyle = 'rgba(246,236,212,.62)'; g.font = '400 26px Marcellus, serif';
+  g.fillText('FULL MOON  ·  TWELFTH LUNAR MONTH', W / 2, H - 44);
+  return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
+}
+$('save').addEventListener('click', async () => {
+  try {
+    shotBlob = await makePicture();
+    if (!shotBlob) throw new Error('empty picture');
+    if (shotImg.src) URL.revokeObjectURL(shotImg.src);
+    shotImg.src = URL.createObjectURL(shotBlob);
+    $('downloadBtn').href = shotImg.src;
+    const file = new File([shotBlob], 'my-loy-krathong.png', { type: 'image/png' });
+    shareBtn.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+    shotEl.hidden = false;
+    $('shotClose').focus();
+  } catch (e) { toast('The picture could not be made in this browser'); }
+});
+shareBtn.addEventListener('click', async () => {
+  try {
+    const file = new File([shotBlob], 'my-loy-krathong.png', { type: 'image/png' });
+    await navigator.share({ files: [file], title: 'My Loy Krathong' });
+  } catch (e) { if (e && e.name !== 'AbortError') toast('Sharing is not available here. Download the picture instead.'); }
+});
+function closeShot() { shotEl.hidden = true; $('save').focus(); }
+$('shotClose').addEventListener('click', closeShot);
+shotEl.addEventListener('click', (e) => { if (e.target === shotEl) closeShot(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shotEl.hidden) closeShot(); });
+
+// ---------- touching the water: swipe to let your Krathong go; otherwise only ripples
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+let gesture = null;
+const parallax = new THREE.Vector2();
+function waterPoint(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.ray.intersectPlane(plane, hit) ? hit.clone() : null;
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (gesture || riverLocked() || (camEdit && camEdit.free)) return;
+  canvas.setPointerCapture(e.pointerId);
+  gesture = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lastX: e.clientX, lastRipple: 0 };
+  if (hero && hero.mode === 'hover') return;                    // dragging turns your Krathong, no ripples
+  const p = waterPoint(e); if (p) addRipple(p.x, p.z, 0.6);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (riverLocked()) return;                                  // the camera keeps still, no mouse drift
+  const r = canvas.getBoundingClientRect();
+  parallax.set(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+  if (!gesture || gesture.id !== e.pointerId || (camEdit && camEdit.free)) return;
+  const dx = e.clientX - gesture.x0;
+  if (hero && hero.mode === 'hover') {
+    hero.mesh.rotation.y += (e.clientX - gesture.lastX) * 0.012;
+    hero.turn = 0; gesture.lastX = e.clientX;
+    return;
+  }
+  if (state === 'wished' && hero) {
+    hero.drag = THREE.MathUtils.clamp(dx * 0.0022, -0.4, 0.4);   // it follows your hand a little
+    hero.lean = THREE.MathUtils.clamp(-(e.clientY - gesture.y0) * 0.0015, 0, 0.25);
+  }
+  const now = performance.now();
+  if (now - gesture.lastRipple > 90) {
+    const p = waterPoint(e); if (p) addRipple(p.x, p.z, 0.45);
+    gesture.lastRipple = now;
+  }
+});
+function endGesture(e, cancelled) {
+  if (!gesture || gesture.id !== e.pointerId) return;
+  const dx = e.clientX - gesture.x0, dy = e.clientY - gesture.y0;
+  gesture = null;
+  const swiped = !cancelled && Math.hypot(dx, dy) >= 40;
+  if (state === 'wished' && swiped) release(dx, dy);
+}
+canvas.addEventListener('pointerup', (e) => endGesture(e, false));
+canvas.addEventListener('pointercancel', (e) => endGesture(e, true));
+canvas.addEventListener('lostpointercapture', (e) => endGesture(e, true));
+
+// ---------- frame loop
+let portrait = false, hoverRight = 0.2;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  portrait = w / h < 0.8;
+  // on wide screens under 1200 px the card takes a bigger share, so the Krathong moves right of it
+  hoverRight = portrait ? 0 : w < 1200 ? 0.35 : 0.2;
+  if (!hero || hero.mode !== 'water') ANCHOR.set(portrait ? -0.55 : w < 1200 ? 0.35 : 0, 0, portrait ? 0.6 : 2.4);
+  camera.fov = portrait ? 64 : 48;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock();
+const tmp = new THREE.Vector3();
+const fwd = new THREE.Vector3(), camUp = new THREE.Vector3(), camRight = new THREE.Vector3(), hover = new THREE.Vector3();
+function poseKrathong(m, x, z, t, extraTilt = 0) {
+  const u = m.userData;
+  const bob = Math.sin(t * 1.25 + u.phase) * 0.018;
+  m.position.set(x, bob + u.drop * u.drop * 0.9, z);
+  m.rotation.x = Math.sin(t * 0.9 + u.phase * 1.7) * 0.035 - extraTilt;
+  m.rotation.z = Math.cos(t * 1.05 + u.phase) * 0.035;
+  m.rotation.y += u.spin * 0.016;
+}
+function animateKrathong(m, dt, t) {
+  const u = m.userData;
+  if (u.drop > 0) {
+    u.drop = Math.max(0, u.drop - dt * 1.6);
+    if (u.drop === 0) addRipple(m.position.x, m.position.z, 1);
+  }
+  u.lit += (u.litTarget - u.lit) * Math.min(1, dt * 3);
+  const fl = reduceMotion ? 1 : 1 + Math.sin(t * 17 + u.phase) * 0.08 + Math.sin(t * 29.3 + u.phase * 3) * 0.06;
+  u.flame.scale.set(0.06 * (2 - fl) * u.lit, 0.12 * fl * u.lit, 1);
+  u.halo.scale.setScalar(0.75 * u.lit);
+  for (const p of u.smoke) {
+    const d = p.userData; d.age = (d.age + dt) % 3;
+    const f = d.age / 3;
+    d.tip.getWorldPosition(tmp); m.worldToLocal(tmp);
+    p.position.set(tmp.x + Math.sin(t + f * 6) * 0.02 * f, tmp.y + f * 0.45, tmp.z);
+    p.scale.setScalar(0.04 + f * 0.16);
+    p.material.opacity = 0.22 * (1 - f) * Math.min(1, f * 6) * u.lit;
+  }
+}
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  water.material.uniforms.time.value += dt * 0.45;
+  for (const p of pads) p.position.y = 0.006 + Math.sin(t * 0.9 + p.userData.phase) * 0.004;
+  sky.material.uniforms.time.value = t;
+
+  // other people keep placing Krathongs at the river's edges, enough to keep the stretch in view lively
+  nextNeighbour -= dt;
+  if (nextNeighbour <= 0) {
+    const near = krathongs.reduce((n, k) => n + (k.s.z > RIVER.nearZ ? 1 : 0), 0);
+    if (shouldSpawn(near, krathongs.length)) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      addRiverKrathong({ style: randomStyle(), coin: Math.random() < 0.6 }, side * rand(2.5, 9), rand(-8, 1), true);
+    }
+    nextNeighbour = rand(RIVER.every[0], RIVER.every[1]);
+  }
+
+  for (let i = krathongs.length - 1; i >= 0; i--) {
+    const k = krathongs[i];
+    k.s = driftStep(k.s, dt);
+    if (k.s.x < -13) k.s.vx += 0.6 * dt; if (k.s.x > 13) k.s.vx -= 0.6 * dt;
+    if (k.s.z < FAR_Z) { removeKrathong(k); if (journey && journey.k === k) journey = null; }
+  }
+  for (let i = 0; i < krathongs.length; i++) for (let j = i + 1; j < krathongs.length; j++) {
+    const a = krathongs[i].s, b = krathongs[j].s;
+    const dx = b.x - a.x, dz = b.z - a.z;
+    if (Math.abs(dz) < 0.8 && Math.abs(dx) < 0.86) {   // nudge sideways only, so nothing is pushed back upstream
+      const push = (0.86 - Math.abs(dx)) * 0.5 * (dx < 0 ? -1 : 1);
+      a.x -= push; b.x += push;
+    }
+  }
+  for (const k of krathongs) {
+    poseKrathong(k.mesh, k.s.x, k.s.z, t); animateKrathong(k.mesh, dt, t);
+    // the last 10 m before it is removed: the candle glow dims and the Krathong sinks into the dark water
+    const f = Math.min(1, Math.max(0, (k.s.z - FAR_Z) / 10));
+    if (f < 1) {
+      const u = k.mesh.userData;
+      k.mesh.position.y -= (1 - f) * 0.45;
+      u.flame.scale.multiplyScalar(f); u.halo.scale.multiplyScalar(f);
+    }
+  }
+
+  // Camera: the wide river-bank view while you prepare (moon and sky in view). While your Krathong waits
+  // on the water for your swipe, the camera looks down into it. The moment you let go it zooms back out
+  // to the wide view, so you watch it drift away among the others under the moon.
+  let focus = null;
+  if (journey) {
+    journey.t += dt;
+    if (state === 'released' && journey.t > 8) setState('gone');
+  } else if (hero && hero.mode !== 'hover') {
+    focus = topFocus.copy(ANCHOR);
+  }
+  if (focus) {
+    const v = portrait ? TOP_VIEW.portrait : innerWidth < 1200 ? TOP_VIEW.narrow : TOP_VIEW.wide;
+    camWant.copy(focus).add(v.eye);
+    lookWant.copy(focus).add(v.look);
+  } else if (journey && releaseView) {                         // only set from the ?camera tool
+    const r = releaseView[portrait ? 'portrait' : 'wide'];
+    camWant.copy(r.eye); lookWant.copy(r.look);
+  } else if (journey) {
+    // after letting go: from the river-bank view the camera slowly rises and tilts down a little, so the
+    // Krathong drifting far away is seen from a bit above, not edge-on. Never a full top view.
+    const s = Math.min(1, journey.t / RISE.seconds), e = s * s * (3 - 2 * s);
+    const base = portrait ? camPortrait : camBase, look = portrait ? lookPortrait : lookBase;
+    const a = viewAngles([base.x, base.y, base.z], [look.x, look.y, look.z]);
+    camWant.copy(base); camWant.y += RISE.height[portrait ? 'portrait' : 'wide'] * e; camWant.z += RISE.back * e;
+    lookWant.fromArray(lookFrom([camWant.x, camWant.y, camWant.z], a.down + RISE.tilt[portrait ? 'portrait' : 'wide'] * e, a.turn));
+  } else {
+    camWant.copy(portrait ? camPortrait : camBase);
+    lookWant.copy(portrait ? lookPortrait : lookBase);
+  }
+  if (camEdit) parallax.set(0, 0);
+  else if (riverLocked()) parallax.multiplyScalar(Math.exp(-2 * dt));   // after letting go, ease back to centre
+  const ease = 1 - Math.exp(-(journey ? 0.9 : 1.6) * dt);    // the zoom out after letting go is slower
+  if (camEdit && camEdit.free) camEdit.controls.update();
+  else {
+    camNow.lerp(camWant, ease);
+    lookNow.lerp(lookWant, ease);
+    camera.position.set(camNow.x + parallax.x * 0.15, camNow.y - parallax.y * 0.08, camNow.z);
+    camera.lookAt(lookNow);
+  }
+
+  // your Krathong: floating in front of you, going down to the water, or on the water
+  let show = 0;
+  if (hero) {
+    const m = hero.mesh, u = m.userData;
+    camera.getWorldDirection(fwd);
+    camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    // close and a little right of centre on wide screens; farther and high on phones, above the card
+    hover.copy(camera.position).addScaledVector(fwd, portrait ? 2.6 : 1.6)
+      .addScaledVector(camUp, portrait ? 0.62 : -0.02).addScaledVector(camRight, hoverRight);
+    hero.appear = Math.min(1, hero.appear + dt * 1.4);
+    if (hero.mode === 'hover') {
+      const a = hero.appear, pop = 1 + 2.2 * (a - 1) ** 3 + 1.2 * (a - 1) ** 2;   // ease out with a small overshoot
+      m.scale.setScalar(Math.max(0.001, pop));
+      m.position.copy(hover); m.position.y += Math.sin(t * 1.3 + u.phase) * 0.02;
+      if (!gesture) hero.turn += (0.45 - hero.turn) * Math.min(1, dt * 1.5);
+      m.rotation.y += hero.turn * dt;
+      m.rotation.x = 0.45; m.rotation.z = 0;
+      show = 1;
+    } else if (hero.mode === 'descend') {
+      hero.t = Math.min(1, hero.t + dt / 1.6);
+      const e = hero.t * hero.t * (3 - 2 * hero.t);
+      m.position.lerpVectors(hero.from, ANCHOR, e);
+      m.position.y += Math.sin(e * Math.PI) * 0.12;
+      m.rotation.x = 0.45 * (1 - e);
+      m.rotation.y += 0.45 * (1 - e) * dt;
+      show = 1 - e;
+      if (hero.t >= 1) landed();
+    } else {
+      if (!gesture) { hero.drag *= Math.exp(-5 * dt); hero.lean *= Math.exp(-5 * dt); }
+      poseKrathong(m, ANCHOR.x + hero.drag, ANCHOR.z, t, hero.lean);
+      m.rotation.z -= hero.drag * 0.35;
+    }
+    // an offering that was just put in drops into its place
+    for (const name of ['coin', 'hair']) {
+      const piece = m.getObjectByName(name);
+      if (!piece || !(piece.userData.fall > 0)) continue;
+      piece.userData.fall = Math.max(0, piece.userData.fall - dt * 2.2);
+      piece.position.y = piece.userData.restY + piece.userData.fall ** 2 * 0.45;
+      if (piece.userData.fall === 0) { sparkle(m, piece.position); tink(); }
+    }
+    animateKrathong(m, dt, t);
+    if (show > 0) SHOW_LIGHT.position.copy(m.position).addScaledVector(camRight, 0.45).addScaledVector(camUp, 0.55).addScaledVector(fwd, -0.6);
+  }
+  SHOW_LIGHT.intensity = 3 * show;
+  for (let i = sparkles.length - 1; i >= 0; i--) {
+    const sp = sparkles[i]; sp.age += dt;
+    const f = sp.age / 0.7;
+    if (f >= 1) { sp.s.removeFromParent(); sp.s.material.dispose(); sparkles.splice(i, 1); continue; }
+    sp.s.scale.setScalar(0.08 + f * 0.22);
+    sp.s.material.opacity = 1 - f;
+  }
+
+  // the six nearest candles light the water and each other
+  const near = krathongs.slice().sort((a, b) => b.s.z - a.s.z).filter((k) => k.s.z < camBase.z - 0.4).slice(0, hero ? 5 : 6);
+  const lamps = near.map((k) => k.mesh);
+  if (hero) lamps.unshift(hero.mesh);
+  LIGHT_POOL.forEach((l, i) => {
+    const m = lamps[i];
+    if (!m) { l.intensity = 0; return; }
+    m.userData.flame.getWorldPosition(tmp);
+    l.position.copy(tmp);
+    l.intensity = 1.1 * m.userData.lit * (reduceMotion ? 1 : 0.85 + Math.sin(t * 13 + m.userData.phase) * 0.1 + Math.random() * 0.05);
+  });
+
+  for (const l of lanterns) {
+    const u = l.userData;
+    l.position.y += u.rise * dt;
+    l.position.x += (u.drift + Math.sin(t * 0.3 + u.sway) * 0.2) * dt;
+    if (l.position.y > 95) resetLantern(l, false);
+  }
+
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i]; b.age += dt;
+    if (b.age >= b.life) { scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose(); bursts.splice(i, 1); continue; }
+    const pos = b.pts.geometry.attributes.position;
+    for (let j = 0; j < b.vel.length; j++) {
+      const v = b.vel[j];
+      v.multiplyScalar(Math.exp(-1.4 * dt)); v.y -= 2.2 * dt;
+      pos.setXYZ(j, pos.getX(j) + v.x * dt, pos.getY(j) + v.y * dt, pos.getZ(j) + v.z * dt);
+    }
+    pos.needsUpdate = true;
+    b.pts.material.opacity = Math.min(1, (1 - b.age / b.life) * 1.6);
+  }
+
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i]; r.age += dt;
+    const p = r.age / r.life;
+    if (p >= 1) { scene.remove(r.m); r.m.material.dispose(); ripples.splice(i, 1); continue; }
+    r.m.scale.setScalar(0.08 + p * r.grow);
+    r.m.material.opacity = r.a * (1 - p) * (1 - p);
+  }
+
+  if (audio && soundOn) {
+    if (audio.next < audio.ctx.currentTime) audio.next = audio.ctx.currentTime + 0.05;   // after a paused tab
+    while (audio.next < audio.ctx.currentTime + 0.6) scheduleBeat();
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+// ---------- ?camera: a tool for the owner to set the camera angles. Normal visitors never see it.
+// Pick a view, set it with sliders or by dragging, preview it in its step, then copy the numbers.
+if (new URLSearchParams(location.search).has('camera')) openCameraTool();
+async function openCameraTool() {
+  let GUI, OrbitControls;
+  try {
+    ({ GUI } = await import('three/addons/libs/lil-gui.module.min.js'));
+    ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+  } catch (e) { toast('The camera tool could not load. Check the internet connection.'); return; }
+
+  const v3 = (v) => [v.x, v.y, v.z];
+  const shape = () => (portrait ? 'portrait' : innerWidth < 1200 ? 'narrow' : 'wide');
+  const fov = { wide: 48, portrait: 64 };
+  const approved = JSON.stringify(snapshotViews());
+  const VIEWS = {
+    'While preparing (river bank)': 'bank',
+    'On the water, before the swipe (top)': 'top',
+    'After letting go': 'release',
+  };
+  const p = { view: 'bank', screen: '', side: 0, height: 0, back: 0, down: 0, turn: 0, fov: 48, drag: false };
+  camEdit = { free: false, controls: null };
+
+  // where the chosen view's numbers live, for the current screen shape. Top views are relative to the
+  // Krathong's spot on the water; the others are in the world.
+  function target() {
+    const s = shape();
+    if (p.view === 'top') { const v = TOP_VIEW[s]; return { eye: v.eye, look: v.look, rel: true }; }
+    if (p.view === 'release') {
+      if (!releaseView) {                                    // start from where the slow rise ends
+        const end = (base, look, k) => {
+          const a = viewAngles(v3(base), v3(look));
+          const eye = base.clone().add(new THREE.Vector3(0, RISE.height[k], RISE.back));
+          return { eye, look: new THREE.Vector3().fromArray(lookFrom(v3(eye), a.down + RISE.tilt[k], a.turn)) };
+        };
+        releaseView = { wide: end(camBase, lookBase, 'wide'), portrait: end(camPortrait, lookPortrait, 'portrait') };
+      }
+      const v = releaseView[s === 'portrait' ? 'portrait' : 'wide']; return { eye: v.eye, look: v.look, rel: false };
+    }
+    return s === 'portrait' ? { eye: camPortrait, look: lookPortrait, rel: false } : { eye: camBase, look: lookBase, rel: false };
+  }
+  function readView() {
+    const t = target(), a = viewAngles(v3(t.eye), v3(t.look));
+    p.side = t.eye.x; p.height = t.eye.y; p.back = t.eye.z; p.down = a.down; p.turn = a.turn;
+    p.fov = fov[portrait ? 'portrait' : 'wide'];
+    p.screen = { wide: 'wide screen', narrow: 'wide screen under 1200 px', portrait: 'portrait (phone)' }[shape()];
+    gui.controllersRecursive().forEach((c) => c.updateDisplay());
+  }
+  function writeView() {
+    const t = target();
+    t.eye.set(p.side, p.height, p.back);
+    t.look.fromArray(lookFrom([p.side, p.height, p.back], p.down, p.turn));
+    fov[portrait ? 'portrait' : 'wide'] = p.fov;
+    applyFov();
+  }
+  function applyFov() { camera.fov = fov[portrait ? 'portrait' : 'wide']; camera.updateProjectionMatrix(); }
+  addEventListener('resize', () => { applyFov(); readView(); });
+
+  // jump the ritual to the step each view belongs to
+  function goFloating() {
+    if (!hero) another();
+    else if (hero.mode !== 'hover') { hero.mode = 'hover'; hero.appear = 1; setState('prepare'); }
+  }
+  function goWater() {
+    goFloating();
+    if (state === 'prepare') light();
+    lastWish = opts.wish;
+    hero.mode = 'descend'; hero.from.copy(hero.mesh.position); hero.t = 0.999;
+    setState('lowering');
+  }
+  function goStep() {
+    if (p.view === 'bank') goFloating();
+    else if (p.view === 'top') goWater();
+    else { goWater(); setTimeout(() => release(0, -innerWidth * 0.3), 250); }
+  }
+  // dragging: OrbitControls moves the camera; whatever it ends on becomes the view's numbers
+  const controls = new OrbitControls(camera, canvas);
+  controls.enabled = false; controls.enableDamping = true;
+  camEdit.controls = controls;
+  controls.addEventListener('change', () => {
+    if (!camEdit.free) return;
+    const t = target(), base = t.rel ? ANCHOR : new THREE.Vector3();
+    t.eye.copy(camera.position).sub(base);
+    t.look.copy(controls.target).sub(base);
+    const a = viewAngles(v3(t.eye), v3(t.look));
+    p.side = t.eye.x; p.height = t.eye.y; p.back = t.eye.z; p.down = a.down; p.turn = a.turn;
+    gui.controllersRecursive().forEach((c) => c.updateDisplay());
+  });
+  function setDrag(on) {
+    camEdit.free = on; controls.enabled = on;
+    if (on) {
+      const t = target(), base = t.rel ? ANCHOR : new THREE.Vector3();
+      camera.position.copy(t.eye).add(base);
+      controls.target.copy(t.look).add(base);
+      controls.update();
+    } else {
+      camNow.copy(camera.position); lookNow.copy(controls.target);
+    }
+  }
+
+  // the numbers to send back
+  function snapshotViews() {
+    const r = (v) => v3(v).map((n) => Math.round(n * 1000) / 1000);
+    const ang = (e, l) => { const a = viewAngles(v3(e), v3(l)); return { down: +a.down.toFixed(2), turn: +a.turn.toFixed(2) }; };
+    const view = (e, l) => ({ eye: r(e), look: r(l), ...ang(e, l) });
+    return {
+      riverBank: { wide: view(camBase, lookBase), portrait: view(camPortrait, lookPortrait) },
+      topOnWater: { wide: view(TOP_VIEW.wide.eye, TOP_VIEW.wide.look), narrow: view(TOP_VIEW.narrow.eye, TOP_VIEW.narrow.look), portrait: view(TOP_VIEW.portrait.eye, TOP_VIEW.portrait.look) },
+      afterLettingGo: releaseView ? { wide: view(releaseView.wide.eye, releaseView.wide.look), portrait: view(releaseView.portrait.eye, releaseView.portrait.look) } : { slowRise: RISE },
+      fieldOfView: { ...fov },
+    };
+  }
+  const box = document.createElement('div');
+  box.className = 'shot'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Camera settings');
+  box.innerHTML = '<div class="shot-card" style="width:min(560px,100%)"><p>These are your camera settings. Paste them to Claude to make them the real camera.</p><textarea id="camOut" rows="16" style="width:100%;font:12px/1.4 ui-monospace,Menlo,monospace" readonly></textarea><div class="row"><button class="action" id="camCopy" type="button"><span>Copy</span></button><button class="ghost" id="camClose" type="button">Close</button></div></div>';
+  document.body.append(box);
+  box.querySelector('#camClose').addEventListener('click', () => { box.hidden = true; });
+  box.querySelector('#camCopy').addEventListener('click', async () => {
+    const ta = box.querySelector('#camOut');
+    try { await navigator.clipboard.writeText(ta.value); toast('Copied. Paste it to Claude.'); }
+    catch (e) { ta.select(); toast('Press Cmd+C (or Ctrl+C) to copy the selected text'); }
+  });
+
+  const gui = new GUI({ title: 'Camera' });
+  gui.add(p, 'view', VIEWS).name('View').onChange(() => { if (camEdit.free) setDrag(false); readView(); goStep(); if (p.drag) setDrag(true); });
+  gui.add(p, 'screen').name('Editing for').disable();
+  gui.add({ go: goStep }, 'go').name('Show this step');
+  const f = gui.addFolder('Angle');
+  f.add(p, 'down', -10, 89, 0.5).name('Look down (°)').onChange(writeView);
+  f.add(p, 'turn', -60, 60, 0.5).name('Turn left (°)').onChange(writeView);
+  f.add(p, 'fov', 25, 90, 1).name('Zoom: field of view (°)').onChange(writeView);
+  const g = gui.addFolder('Position (m)');
+  g.add(p, 'height', 0.1, 8, 0.05).name('Height').onChange(writeView);
+  g.add(p, 'back', -6, 10, 0.05).name('Back / forward').onChange(writeView);
+  g.add(p, 'side', -4, 4, 0.05).name('Left / right').onChange(writeView);
+  gui.add(p, 'drag').name('Drag the camera').onChange(setDrag);
+  gui.add({ copy: () => { box.querySelector('#camOut').value = JSON.stringify(snapshotViews(), null, 2); box.hidden = false; } }, 'copy').name('Copy settings');
+  gui.add({ reset: () => {
+    const a = JSON.parse(approved);
+    camBase.fromArray(a.riverBank.wide.eye); lookBase.fromArray(a.riverBank.wide.look);
+    camPortrait.fromArray(a.riverBank.portrait.eye); lookPortrait.fromArray(a.riverBank.portrait.look);
+    for (const k of ['wide', 'narrow', 'portrait']) { TOP_VIEW[k].eye.fromArray(a.topOnWater[k].eye); TOP_VIEW[k].look.fromArray(a.topOnWater[k].look); }
+    releaseView = null; Object.assign(fov, a.fieldOfView); applyFov();
+    if (camEdit.free) setDrag(true);
+    readView(); toast('Back to the approved camera');
+  } }, 'reset').name('Reset to approved');
+  gui.domElement.style.zIndex = '25';
+  readView();
+  toast('Camera tool is open');
+}
+
+setState('prepare');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
