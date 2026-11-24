@@ -57,6 +57,10 @@ Deployed to **Cloudflare Pages**, connected to this GitHub repo, at
 
 `_headers` adds the same security headers as MyWindChimes. There is no `_redirects`: it is one page with no routes.
 
+**Visit counter.** `functions/api/visits.js` is a Cloudflare Pages Function at `/api/visits` (GET reads, POST adds one). The page counts one visit per browser per day and shows the total in the bottom-right corner (inside the card on phones). The count is stored in a D1 database bound to the Pages project as `DB`; the table creates itself. One-time setup in the Cloudflare dashboard: Storage & Databases → D1 → Create database `myloykrathong-visits`, then the Pages project → Settings → Bindings → Add → D1 database, variable name `DB`, that database, for Production. The binding takes effect on the next deployment. Without it, or on a local server, the counter simply stays hidden.
+
+**Share.** After you let go, a Share button next to Save picture opens the phone's share sheet, or on a computer a menu with Facebook, X, LINE, WhatsApp and Copy link.
+
 To set the camera angles yourself, open `http://localhost:8080/?camera`. A Camera panel lets you pick a view (river bank, top view on the water, after letting go), jump to that step, set it with sliders or by dragging the camera, and copy the numbers.
 
 ## How It Works

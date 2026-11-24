@@ -2,7 +2,7 @@
 
 ## Scope
 
-MyLoyKrathong is a single static page, `index.html`, plus one texture, `textures/waternormals.jpg` (three.js's water normals, MIT), with no build step. Its runtime is three.js r170 (with `Water` and `BufferGeometryUtils`; ES modules from jsDelivr through an import map, pinned to an exact version) and Google Fonts. The Krathong, flowers, sky and far bank are built in code. Do not add a framework, bundler, backend or analytics unless the project owner explicitly asks.
+MyLoyKrathong is a single static page, `index.html`, plus one texture, `textures/waternormals.jpg` (three.js's water normals, MIT), with no build step. Its runtime is three.js r170 (with `Water` and `BufferGeometryUtils`; ES modules from jsDelivr through an import map, pinned to an exact version) and Google Fonts. The Krathong, flowers, sky and far bank are built in code. Do not add a framework, bundler, backend or analytics unless the project owner explicitly asks. The one backend piece the owner asked for (2026-11-24) is the visit counter: `functions/api/visits.js`, a Cloudflare Pages Function with a D1 database bound as `DB`. Keep it to that.
 
 ## Behavior contracts
 
@@ -17,6 +17,7 @@ MyLoyKrathong is a single static page, `index.html`, plus one texture, `textures
 - The wish is optional, at most 80 characters, and shows on the Krathong's tag, in the card after letting go and, when "Wish on picture" is ticked, on the saved picture.
 - Save picture makes a 1080 × 1350 PNG from the frame kept at the moment of letting go; the overlay offers Download, Share (only where `navigator.canShare` accepts files) and press-and-hold.
 - The far bank is the original backdrop only: dark tree line, two chedi silhouettes, village lights. The owner tried a city and a single temple and asked to remove both (2026-11-24); do not add buildings unless asked.
+- Visit counter: one visit per browser per day (localStorage key `myloykrathong-visit-day`), shown bottom-right on wide screens and inside the card on phones (≤ 520 px); hidden when `/api/visits` fails. Share: after letting go, a Share button next to Save picture: the system share sheet on touch devices, otherwise a menu (Facebook, X, LINE, WhatsApp, Copy link). It always shares the site's root URL, never `?camera`.
 - `disposeKrathong` frees only materials and textures marked `userData.owned` (the wish tag and its texture, smoke and sparkle materials). Everything else (leaf, trunk, crown, candle, flame, glow and smoke textures) is shared and must never be freed; `dispose-check` covers this.
 - Sound is Thai music only, off until the user turns it on; the AudioContext is created only from that click. No wind or noise bed. The ensemble (ranat ek, khong wong, ching) is synthesized; tunes come from `makePhrase` in Thai seven-tone tuning (`thaiPitch`). Do not use the "Loy Krathong" song or any recording unless the owner supplies one with a licence.
 - **The camera is approved and frozen (owner, 2026-11-24: "keep this camera angle").** Do not change any camera value or behaviour below unless the owner asks in that request. `checks/camera-check.mjs` fails on any change.
@@ -44,6 +45,13 @@ node checks/river-check.mjs                    # exit 0: petal outline, drift an
 node checks/river-check.mjs --control-release  # exit 1: a downward swipe that pushes the Krathong back must fail
 node checks/river-check.mjs --control-phrase   # exit 1: phrases without the "home stays reachable" rule must fail
 node checks/river-check.mjs --control-river    # exit 1: the old population rule, which let the river in view empty out, must fail
+```
+
+`visits-check.mjs` runs the counter function against a real SQLite database (Node 22.5+, `node:sqlite`):
+
+```sh
+node checks/visits-check.mjs            # exit 0: counts 1, 2, 3; 50 at once all count; 503 / 405 / 500 handled
+node checks/visits-check.mjs --control  # exit 1: SQL that does not add must fail
 ```
 
 `camera-check.mjs` needs no three.js; it reads the camera code and fails if the approved camera changed:

@@ -137,9 +137,34 @@ a.action { text-decoration: none; text-align: center; }
   background: var(--night); color: var(--ink); font-size: 1rem; line-height: 1.5; text-align: center;
 }
 
+/* visit counter: bottom-right corner on wide screens; inside the card on phones, where the card covers the corner */
+.visits {
+  font-size: .76rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; letter-spacing: .02em;
+}
+.visits-corner {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--edge);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); pointer-events: none;
+}
+.visits-card { display: none; }
+/* share menu, under the Share button in the card */
+.share-wrap { position: relative; }
+.share-menu {
+  position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 170px;
+  display: grid; gap: 2px; padding: 6px; border-radius: 10px;
+  background: #0d1730; border: 1px solid var(--edge); box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.share-menu a, .share-menu button {
+  display: block; text-align: left; padding: 8px 10px; border-radius: 6px; border: 0; background: transparent;
+  color: var(--ink); font: 500 .85rem/1.2 var(--font-body); text-decoration: none; cursor: pointer;
+}
+.share-menu a:hover, .share-menu button:hover { background: rgba(246, 236, 212, .08); }
+
 @media (max-width: 520px) {
   .panel { width: auto; right: max(16px, env(safe-area-inset-right, 0px)); padding: 14px; gap: 10px; max-height: 58%; }
   .thai { font-size: 1.6rem; }
+  .visits-corner { display: none; }
+  .visits-card { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) { .collapse svg, .toast { transition: none; } }
 </style>
@@ -150,6 +175,7 @@ a.action { text-decoration: none; text-align: center; }
 <canvas id="scene" tabindex="0" aria-label="A night river under the full moon. Your Krathong waits at the water's edge; other Krathongs drift away downstream."></canvas>
 <div class="hint" id="hint">Prepare your Krathong</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="visits visits-corner" id="visitsCorner" hidden></div>
 
 <section class="panel" aria-label="Float your Krathong">
   <div class="panel-head">
@@ -196,11 +222,22 @@ a.action { text-decoration: none; text-align: center; }
 
     <div class="row" id="after" hidden>
       <button class="ghost" id="save" type="button">Save picture</button>
+      <div class="share-wrap">
+        <button class="ghost" id="shareLink" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="shareMenu">Share</button>
+        <div class="share-menu" id="shareMenu" role="menu" hidden>
+          <a role="menuitem" id="shareFacebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a role="menuitem" id="shareX" target="_blank" rel="noopener noreferrer">X</a>
+          <a role="menuitem" id="shareLine" target="_blank" rel="noopener noreferrer">LINE</a>
+          <a role="menuitem" id="shareWhatsApp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <button role="menuitem" id="shareCopy" type="button">Copy link</button>
+        </div>
+      </div>
       <label class="check" for="withWish"><input type="checkbox" id="withWish" checked> Wish on picture</label>
     </div>
     <div class="row">
       <button class="ghost" id="sound" type="button" aria-pressed="false">Thai music off</button>
       <span class="tally" id="tally">You have floated 0 Krathongs tonight</span>
+      <span class="visits visits-card" id="visitsCard" hidden></span>
     </div>
   </div>
 </section>
@@ -1379,6 +1416,51 @@ function closeShot() { shotEl.hidden = true; $('save').focus(); }
 $('shotClose').addEventListener('click', closeShot);
 shotEl.addEventListener('click', (e) => { if (e.target === shotEl) closeShot(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shotEl.hidden) closeShot(); });
+
+// ---------- share the page: the phone's own share sheet where there is one, otherwise a small menu
+const SHARE_URL = `${location.origin}/`;
+const SHARE_TEXT = 'I made a wish and floated my Krathong on the river tonight. Float yours:';
+const shareMenu = $('shareMenu'), shareLinkBtn = $('shareLink');
+$('shareFacebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}`;
+$('shareX').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}&url=${encodeURIComponent(SHARE_URL)}`;
+$('shareLine').href = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(SHARE_URL)}`;
+$('shareWhatsApp').href = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${SHARE_URL}`)}`;
+function setShareMenu(open) {
+  shareMenu.hidden = !open;
+  shareLinkBtn.setAttribute('aria-expanded', String(open));
+}
+shareLinkBtn.addEventListener('click', async () => {
+  const data = { title: 'My Loy Krathong', text: SHARE_TEXT, url: SHARE_URL };
+  if (navigator.share && (!navigator.canShare || navigator.canShare(data)) && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  setShareMenu(shareMenu.hidden);
+});
+for (const a of shareMenu.querySelectorAll('a')) a.addEventListener('click', () => setShareMenu(false));
+$('shareCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(SHARE_URL); toast('Link copied'); }
+  catch (e) { toast(`Copy this link: ${SHARE_URL}`); }
+  setShareMenu(false);
+});
+document.addEventListener('click', (e) => { if (!shareMenu.hidden && !e.target.closest('.share-wrap')) setShareMenu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shareMenu.hidden) { setShareMenu(false); shareLinkBtn.focus(); } });
+
+// ---------- visit counter: one visit per browser per day, counted by functions/api/visits.js on Cloudflare.
+// If the counter cannot be reached (for example on a local test server) it stays hidden.
+(async function showVisits() {
+  const today = new Date().toISOString().slice(0, 10);
+  let counted = false;
+  try { counted = localStorage.getItem('myloykrathong-visit-day') === today; } catch (e) { /* storage blocked: count once per load */ }
+  try {
+    const res = await fetch('/api/visits', { method: counted ? 'GET' : 'POST', headers: { accept: 'application/json' } });
+    if (!res.ok) return;
+    const { count } = await res.json();
+    if (!Number.isFinite(count)) return;
+    try { localStorage.setItem('myloykrathong-visit-day', today); } catch (e) { /* fine */ }
+    const text = `${new Intl.NumberFormat('en-US').format(count)} ${count === 1 ? 'visit' : 'visits'}`;
+    for (const id of ['visitsCorner', 'visitsCard']) { $(id).textContent = text; $(id).hidden = false; }
+  } catch (e) { /* no counter: nothing to show */ }
+})();
 
 // ---------- touching the water: swipe to let your Krathong go; otherwise only ripples
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
