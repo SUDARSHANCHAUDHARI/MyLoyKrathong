@@ -26,6 +26,7 @@ The Krathong, its flowers, the sky and the far bank are built in code. The only 
 - A real Krathong build: a slice of banana trunk with its cut face showing the rings of leaf sheaths, three tiers of banana leaf folded into pointed pleats with pins, a wax candle with a wick, drips and a glow under the flame, and petals with a soft sheen and fine veins.
 - Lotus pads float along both banks.
 - The viewer kneels at the river bank, eyes 0.8 m above the water, looking almost level, so the full moon, the sky and the far bank are in view. On phones the view turns a little towards the moon, and your Krathong stays above the card. While your Krathong waits on the water, the camera looks down into it, so you see the flowers, the candle and your offerings. When you let it go, the camera zooms back out to the wide view of the river and the moon, and you watch it drift away.
+- Thai and English: a ไทย / EN switch on the card. The page opens in Thai when the browser prefers Thai and remembers the choice. Steps, hints, buttons, the offerings note, the share text, the visit count and the saved picture's caption are all translated.
 - Works on phones: the card goes full width and folds away to show the river.
 - Reduced-motion support: with `prefers-reduced-motion`, the flames and candle light stop flickering.
 - A plain message instead of a blank screen when WebGL 2 is not available.

@@ -64,6 +64,8 @@ canvas#scene:active { cursor: grabbing; }
   background: transparent; color: var(--ink); border: 1px solid var(--edge); border-radius: 10px;
 }
 .collapse svg { transition: transform .2s ease; }
+.head-buttons { display: flex; gap: 8px; flex: none; }
+.lang-switch { width: auto; padding: 0 10px; font: 500 .85rem/1 var(--font-body); }
 .collapse[aria-expanded="false"] svg { transform: rotate(180deg); }
 .body { display: grid; gap: 12px; }
 
@@ -171,28 +173,31 @@ a.action { text-decoration: none; text-align: center; }
 </head>
 <body>
 
-<p class="nogl" id="nogl" hidden>This river needs WebGL 2. Try a current version of Chrome, Safari, Firefox or Edge.</p>
-<canvas id="scene" tabindex="0" aria-label="A night river under the full moon. Your Krathong waits at the water's edge; other Krathongs drift away downstream."></canvas>
+<p class="nogl" id="nogl" data-i18n="nogl" hidden>This river needs WebGL 2. Try a current version of Chrome, Safari, Firefox or Edge.</p>
+<canvas id="scene" tabindex="0" data-i18n-aria="canvasLabel" aria-label="A night river under the full moon. Your Krathong waits at the water's edge; other Krathongs drift away downstream."></canvas>
 <div class="hint" id="hint">Prepare your Krathong</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="visits visits-corner" id="visitsCorner" hidden></div>
 
-<section class="panel" aria-label="Float your Krathong">
+<section class="panel" data-i18n-aria="panelLabel" aria-label="Float your Krathong">
   <div class="panel-head">
     <div class="titles">
       <p class="thai" lang="th">ลอยกระทง</p>
-      <p class="latin">My Loy Krathong</p>
+      <p class="latin" data-i18n="subtitle">My Loy Krathong</p>
     </div>
-    <button class="collapse" id="collapse" type="button" aria-expanded="true" aria-controls="panelBody" aria-label="Hide the card">
-      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
+    <div class="head-buttons">
+      <button class="collapse lang-switch" id="langSwitch" type="button" aria-label="อ่านเป็นภาษาไทย" lang="th">ไทย</button>
+      <button class="collapse" id="collapse" type="button" aria-expanded="true" aria-controls="panelBody" aria-label="Hide the card">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
   </div>
   <div class="body" id="panelBody">
-    <ol class="steps" id="steps" aria-label="Steps">
-      <li data-step="prepare">Prepare</li>
-      <li data-step="lit">Light</li>
-      <li data-step="wished">Wish</li>
-      <li data-step="released">Let go</li>
+    <ol class="steps" id="steps" data-i18n-aria="steps" aria-label="Steps">
+      <li data-step="prepare" data-i18n="stepPrepare">Prepare</li>
+      <li data-step="lit" data-i18n="stepLight">Light</li>
+      <li data-step="wished" data-i18n="stepWish">Wish</li>
+      <li data-step="released" data-i18n="stepLetGo">Let go</li>
     </ol>
 
     <p class="status" id="status" aria-live="polite"></p>
@@ -200,20 +205,20 @@ a.action { text-decoration: none; text-align: center; }
 
     <div class="body" id="prepare">
       <div class="field">
-        <span class="label" id="flowerLabel">Flowers</span>
+        <span class="label" id="flowerLabel" data-i18n="flowers">Flowers</span>
         <div class="chips" id="chips" role="group" aria-labelledby="flowerLabel"></div>
       </div>
       <div class="field">
-        <span class="label" id="offerLabel">Put inside</span>
+        <span class="label" id="offerLabel" data-i18n="putInside">Put inside</span>
         <div class="chips" role="group" aria-labelledby="offerLabel">
-          <button class="chip" id="offerCoin" type="button" aria-pressed="true"><span class="dot" style="background:#d9a63a"></span>A coin</button>
-          <button class="chip" id="offerHair" type="button" aria-pressed="false"><span class="dot" style="background:#1b1512"></span>A lock of your hair</button>
+          <button class="chip" id="offerCoin" type="button" aria-pressed="true"><span class="dot" style="background:#d9a63a"></span><span data-i18n="coin">A coin</span></button>
+          <button class="chip" id="offerHair" type="button" aria-pressed="false"><span class="dot" style="background:#1b1512"></span><span data-i18n="hair">A lock of your hair</span></button>
         </div>
-        <p class="offer-note">The coin is a gift to the river spirits. Thai people also put in a little of their own hair or nail clippings, so the river carries away last year’s bad luck, mistakes and bad thoughts. Both sit at the front of your Krathong.</p>
+        <p class="offer-note" data-i18n="offerNote">The coin is a gift to the river spirits. Thai people also put in a little of their own hair or nail clippings, so the river carries away last year’s bad luck, mistakes and bad thoughts. Both sit at the front of your Krathong.</p>
       </div>
       <div class="field">
-        <label class="label" for="wish">Your wish (optional, it stays with you if you leave it blank)</label>
-        <textarea id="wish" rows="2" maxlength="80" placeholder="May my family stay healthy this year"></textarea>
+        <label class="label" for="wish" data-i18n="wishLabel">Your wish (optional, it stays with you if you leave it blank)</label>
+        <textarea id="wish" rows="2" maxlength="80" data-i18n-placeholder="wishPlaceholder" placeholder="May my family stay healthy this year"></textarea>
         <span class="count" id="wishCount">0 / 80</span>
       </div>
     </div>
@@ -221,18 +226,18 @@ a.action { text-decoration: none; text-align: center; }
     <button class="action" id="action" type="button"><span id="actionLabel">Light the candle</span></button>
 
     <div class="row" id="after" hidden>
-      <button class="ghost" id="save" type="button">Save picture</button>
+      <button class="ghost" id="save" type="button" data-i18n="save">Save picture</button>
       <div class="share-wrap">
-        <button class="ghost" id="shareLink" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="shareMenu">Share</button>
+        <button class="ghost" id="shareLink" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="shareMenu" data-i18n="share">Share</button>
         <div class="share-menu" id="shareMenu" role="menu" hidden>
           <a role="menuitem" id="shareFacebook" target="_blank" rel="noopener noreferrer">Facebook</a>
           <a role="menuitem" id="shareX" target="_blank" rel="noopener noreferrer">X</a>
           <a role="menuitem" id="shareLine" target="_blank" rel="noopener noreferrer">LINE</a>
           <a role="menuitem" id="shareWhatsApp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          <button role="menuitem" id="shareCopy" type="button">Copy link</button>
+          <button role="menuitem" id="shareCopy" type="button" data-i18n="copyLink">Copy link</button>
         </div>
       </div>
-      <label class="check" for="withWish"><input type="checkbox" id="withWish" checked> Wish on picture</label>
+      <label class="check" for="withWish"><input type="checkbox" id="withWish" checked> <span data-i18n="wishOnPicture">Wish on picture</span></label>
     </div>
     <div class="row">
       <button class="ghost" id="sound" type="button" aria-pressed="false">Thai music off</button>
@@ -242,14 +247,14 @@ a.action { text-decoration: none; text-align: center; }
   </div>
 </section>
 
-<div class="shot" id="shot" role="dialog" aria-modal="true" aria-label="Your picture" hidden>
+<div class="shot" id="shot" role="dialog" aria-modal="true" data-i18n-aria="pictureLabel" aria-label="Your picture" hidden>
   <div class="shot-card">
-    <img id="shotImg" alt="Your Krathong at the water's edge under the full moon">
-    <p>Download it, share it, or press and hold the picture to save it.</p>
+    <img id="shotImg" data-i18n-alt="pictureAlt" alt="Your Krathong at the water's edge under the full moon">
+    <p data-i18n="pictureHelp">Download it, share it, or press and hold the picture to save it.</p>
     <div class="row">
-      <a class="action" id="downloadBtn" download="my-loy-krathong.png" href="#"><span>Download</span></a>
-      <button class="ghost" id="shareBtn" type="button" hidden>Share</button>
-      <button class="ghost" id="shotClose" type="button">Close</button>
+      <a class="action" id="downloadBtn" download="my-loy-krathong.png" href="#"><span data-i18n="download">Download</span></a>
+      <button class="ghost" id="shareBtn" type="button" data-i18n="share" hidden>Share</button>
+      <button class="ghost" id="shotClose" type="button" data-i18n="close">Close</button>
     </div>
   </div>
 </div>
@@ -343,9 +348,89 @@ const STYLES = {
 };
 const STYLE_KEYS = Object.keys(STYLES);
 
+// ---------- words: English and Thai. The page opens in Thai when the browser prefers Thai, otherwise in
+// English, and remembers the visitor's choice of the ไทย / EN switch. The ?camera tool stays in English.
+const I18N = {
+  en: {
+    nogl: 'This river needs WebGL 2. Try a current version of Chrome, Safari, Firefox or Edge.',
+    canvasLabel: 'A night river under the full moon. Your Krathong waits at the water’s edge; other Krathongs drift away downstream.',
+    panelLabel: 'Float your Krathong', subtitle: 'My Loy Krathong',
+    hideCard: 'Hide the card', showCard: 'Show the card', langSwitch: 'ไทย', langSwitchLabel: 'อ่านเป็นภาษาไทย',
+    steps: 'Steps', stepPrepare: 'Prepare', stepLight: 'Light', stepWish: 'Wish', stepLetGo: 'Let go',
+    flowers: 'Flowers', putInside: 'Put inside', coin: 'A coin', hair: 'A lock of your hair',
+    flower_lotus: 'Lotus', flower_jasmine: 'Jasmine', flower_marigold: 'Marigold', flower_orchid: 'Orchid',
+    offerNote: 'The coin is a gift to the river spirits. Thai people also put in a little of their own hair or nail clippings, so the river carries away last year’s bad luck, mistakes and bad thoughts. Both sit at the front of your Krathong.',
+    wishLabel: 'Your wish (optional, it stays with you if you leave it blank)',
+    wishPlaceholder: 'May my family stay healthy this year',
+    save: 'Save picture', share: 'Share', copyLink: 'Copy link', wishOnPicture: 'Wish on picture',
+    musicOn: 'Thai music on', musicOff: 'Thai music off', soundUnavailable: 'Sound not available',
+    tally: (n) => `You have floated ${n} Krathong${n === 1 ? '' : 's'} tonight`,
+    visits: (n) => `${new Intl.NumberFormat('en-US').format(n)} ${n === 1 ? 'visit' : 'visits'}`,
+    pictureLabel: 'Your picture', pictureAlt: 'Your Krathong at the water’s edge under the full moon',
+    pictureHelp: 'Download it, share it, or press and hold the picture to save it.', download: 'Download', close: 'Close',
+    makingWish: 'Make your wish silently…', keepHolding: 'Keep holding until your wish is made',
+    waterFail: 'The water texture did not load, so the river looks flat.',
+    pictureFail: 'The picture could not be made in this browser',
+    shareFail: 'Sharing is not available here. Download the picture instead.',
+    linkCopied: 'Link copied', copyThis: (url) => `Copy this link: ${url}`,
+    shareText: 'I made a wish and floated my Krathong on the river tonight. Float yours:',
+    pictureWishless: 'May your wish come true', pictureFooter: 'FULL MOON  ·  TWELFTH LUNAR MONTH',
+    states: {
+      prepare: { hint: 'Drag to turn your Krathong and look at it', status: 'Choose the flowers and what to put inside. Write a wish if you want to.', action: 'Light the candle and incense' },
+      lit: { hint: 'Hold the button and make your wish silently', status: 'The candle and three incense sticks are lit. Put your hands together and make your wish.', action: 'Hold to make your wish' },
+      lowering: { hint: 'Your Krathong goes down to the water', status: 'Your wish is made. Your Krathong goes down to the water’s edge.', action: 'Going down to the water' },
+      wished: { hint: 'Swipe the water to give your Krathong to the river', status: 'Swipe the water to let it go. Once it leaves your hands, it does not come back.', action: 'Let it go' },
+      released: { hint: 'Watch your Krathong float away', status: 'Your Krathong is on its way down the river.', action: 'Floating away' },
+      gone: { hint: 'Float another Krathong when you are ready', status: 'Your candle stayed lit until it drifted out of sight. A good year is coming.', action: 'Float another Krathong' },
+    },
+  },
+  th: {
+    nogl: 'หน้านี้ต้องใช้ WebGL 2 ลองเปิดด้วย Chrome, Safari, Firefox หรือ Edge รุ่นล่าสุด',
+    canvasLabel: 'แม่น้ำยามค่ำคืนใต้แสงจันทร์เต็มดวง กระทงของคุณรออยู่ริมน้ำ กระทงของคนอื่นลอยไปตามสายน้ำ',
+    panelLabel: 'ลอยกระทงของคุณ', subtitle: 'กระทงของฉัน',
+    hideCard: 'ซ่อนการ์ด', showCard: 'แสดงการ์ด', langSwitch: 'EN', langSwitchLabel: 'Read in English',
+    steps: 'ขั้นตอน', stepPrepare: 'เตรียม', stepLight: 'จุดเทียน', stepWish: 'อธิษฐาน', stepLetGo: 'ลอย',
+    flowers: 'ดอกไม้', putInside: 'ใส่ในกระทง', coin: 'เหรียญ', hair: 'เส้นผมของคุณ',
+    flower_lotus: 'ดอกบัว', flower_jasmine: 'ดอกมะลิ', flower_marigold: 'ดอกดาวเรือง', flower_orchid: 'ดอกกล้วยไม้',
+    offerNote: 'เหรียญเป็นเครื่องบูชาแด่พระแม่คงคา คนไทยยังใส่เส้นผมหรือเศษเล็บของตัวเองลงไปด้วย เพื่อให้สายน้ำพาเคราะห์ร้าย ความผิดพลาด และสิ่งไม่ดีของปีที่ผ่านมาลอยไป ทั้งสองอย่างวางอยู่ด้านหน้ากระทงของคุณ',
+    wishLabel: 'คำอธิษฐาน (ไม่บังคับ ถ้าเว้นว่างไว้ คำอธิษฐานจะอยู่ในใจคุณ)',
+    wishPlaceholder: 'ขอให้ครอบครัวของฉันมีสุขภาพแข็งแรงตลอดปีนี้',
+    save: 'บันทึกรูปภาพ', share: 'แชร์', copyLink: 'คัดลอกลิงก์', wishOnPicture: 'ใส่คำอธิษฐานในรูป',
+    musicOn: 'ดนตรีไทย: เปิด', musicOff: 'ดนตรีไทย: ปิด', soundUnavailable: 'เปิดเสียงไม่ได้',
+    tally: (n) => `คืนนี้คุณลอยกระทงไปแล้ว ${n} ใบ`,
+    visits: (n) => `เข้าชม ${new Intl.NumberFormat('th-TH').format(n)} ครั้ง`,
+    pictureLabel: 'รูปของคุณ', pictureAlt: 'กระทงของคุณริมน้ำใต้แสงจันทร์เต็มดวง',
+    pictureHelp: 'ดาวน์โหลด แชร์ หรือกดค้างที่รูปเพื่อบันทึก', download: 'ดาวน์โหลด', close: 'ปิด',
+    makingWish: 'อธิษฐานในใจ…', keepHolding: 'กดค้างไว้จนกว่าจะอธิษฐานเสร็จ',
+    waterFail: 'โหลดภาพผิวน้ำไม่ได้ แม่น้ำจึงดูเรียบ',
+    pictureFail: 'สร้างรูปในเบราว์เซอร์นี้ไม่ได้',
+    shareFail: 'แชร์จากที่นี่ไม่ได้ ดาวน์โหลดรูปไปแชร์แทนได้',
+    linkCopied: 'คัดลอกลิงก์แล้ว', copyThis: (url) => `คัดลอกลิงก์นี้: ${url}`,
+    shareText: 'คืนนี้ฉันอธิษฐานและลอยกระทงแล้ว มาลอยกระทงด้วยกันนะ:',
+    pictureWishless: 'ขอให้สมหวังดังที่ตั้งใจ', pictureFooter: 'คืนวันเพ็ญ เดือนสิบสอง',
+    states: {
+      prepare: { hint: 'ลากเพื่อหมุนดูกระทงของคุณ', status: 'เลือกดอกไม้และสิ่งที่จะใส่ในกระทง จะเขียนคำอธิษฐานด้วยก็ได้', action: 'จุดเทียนและธูป' },
+      lit: { hint: 'กดปุ่มค้างไว้ แล้วอธิษฐานในใจ', status: 'จุดเทียนและธูปสามดอกแล้ว พนมมือแล้วตั้งจิตอธิษฐาน', action: 'กดค้างไว้เพื่ออธิษฐาน' },
+      lowering: { hint: 'กระทงของคุณกำลังลงสู่สายน้ำ', status: 'อธิษฐานเรียบร้อยแล้ว กระทงของคุณกำลังลงสู่ริมน้ำ', action: 'กำลังลงสู่สายน้ำ' },
+      wished: { hint: 'ปัดผิวน้ำเพื่อลอยกระทงของคุณ', status: 'ปัดผิวน้ำเพื่อปล่อยกระทงไป เมื่อลอยไปแล้วจะไม่กลับมาอีก', action: 'ปล่อยกระทง' },
+      released: { hint: 'มองกระทงของคุณลอยไป', status: 'กระทงของคุณกำลังลอยไปตามสายน้ำ', action: 'กำลังลอยไป' },
+      gone: { hint: 'ลอยกระทงอีกใบได้เมื่อคุณพร้อม', status: 'เทียนของคุณยังสว่างอยู่จนกระทงลอยลับตาไป ปีนี้จะเป็นปีที่ดี', action: 'ลอยกระทงอีกใบ' },
+    },
+  },
+};
+let lang = 'en';
+try { lang = localStorage.getItem('myloykrathong-lang') || ''; } catch (e) { lang = ''; }
+if (lang !== 'th' && lang !== 'en') lang = (navigator.languages || [navigator.language]).some((l) => /^th\b/i.test(l || '')) ? 'th' : 'en';
+function t(key, ...args) {
+  const v = I18N[lang][key] ?? I18N.en[key];
+  return typeof v === 'function' ? v(...args) : v;
+}
+document.documentElement.lang = lang;
+
 // ---------- renderer, camera, scene
 const canvas = document.getElementById('scene');
 if (!document.createElement('canvas').getContext('webgl2')) {
+  document.getElementById('nogl').textContent = t('nogl');
   document.getElementById('nogl').hidden = false;
   throw new Error('WebGL 2 is not available');
 }
@@ -525,7 +610,7 @@ scene.add(bank);
 const waterNormals = new THREE.TextureLoader().load(
   'textures/waternormals.jpg',
   undefined, undefined,
-  () => toast('The water texture did not load, so the river looks flat. Serve the folder over http.'),
+  () => toast(t('waterFail')),
 );
 waterNormals.wrapS = waterNormals.wrapT = THREE.RepeatWrapping;
 
@@ -1152,12 +1237,12 @@ function boom() {
 function setSound(on) {
   soundOn = on;
   const btn = document.getElementById('sound');
-  btn.textContent = on ? 'Thai music on' : 'Thai music off';
+  btn.textContent = t(on ? 'musicOn' : 'musicOff');
   btn.setAttribute('aria-pressed', String(on));
   try {
     if (on) { startAudio(); audio.next = Math.max(audio.next, audio.ctx.currentTime + 0.15); }
     if (audio) audio.master.gain.setTargetAtTime(on ? 0.7 : 0, audio.ctx.currentTime, 0.3);
-  } catch (e) { soundOn = false; btn.textContent = 'Sound not available'; btn.disabled = true; }
+  } catch (e) { soundOn = false; btn.textContent = t('soundUnavailable'); btn.disabled = true; }
 }
 
 // ---------- the ritual: prepare, light, wish, let go
@@ -1166,38 +1251,6 @@ const wishEl = $('wish'), wishCount = $('wishCount'), chipsEl = $('chips');
 const statusEl = $('status'), sentWishEl = $('sentWish'), hintEl = $('hint'), toastEl = $('toast');
 const actionBtn = $('action'), actionLabel = $('actionLabel');
 const STEP_ORDER = ['prepare', 'lit', 'wished', 'released'];
-const TEXT = {
-  prepare: {
-    hint: 'Drag to turn your Krathong and look at it',
-    status: 'Choose the flowers and what to put inside. Write a wish if you want to.',
-    action: 'Light the candle and incense',
-  },
-  lit: {
-    hint: 'Hold the button and make your wish silently',
-    status: 'The candle and three incense sticks are lit. Put your hands together and make your wish.',
-    action: 'Hold to make your wish',
-  },
-  lowering: {
-    hint: 'Your Krathong goes down to the water',
-    status: 'Your wish is made. Your Krathong goes down to the water’s edge.',
-    action: 'Going down to the water',
-  },
-  wished: {
-    hint: 'Swipe the water to give your Krathong to the river',
-    status: 'Swipe the water to let it go. Once it leaves your hands, it does not come back.',
-    action: 'Let it go',
-  },
-  released: {
-    hint: 'Watch your Krathong float away',
-    status: 'Your Krathong is on its way down the river.',
-    action: 'Floating away',
-  },
-  gone: {
-    hint: 'Float another Krathong when you are ready',
-    status: 'Your candle stayed lit until it drifted out of sight. A good year is coming.',
-    action: 'Float another Krathong',
-  },
-};
 let state = 'prepare', floated = 0, journey = null, lastWish = '', toastTimer = 0, snapshot = null;
 
 // After you let go the river is left alone: no touch, drag or mouse drift until "Float another Krathong".
@@ -1205,10 +1258,10 @@ const riverLocked = () => state === 'released' || state === 'gone';
 function setState(next) {
   state = next;
   canvas.style.cursor = riverLocked() ? 'default' : '';
-  const t = TEXT[next];
-  hintEl.textContent = t.hint;
-  statusEl.textContent = t.status;
-  actionLabel.textContent = t.action;
+  const words = I18N[lang].states[next];
+  hintEl.textContent = words.hint;
+  statusEl.textContent = words.status;
+  actionLabel.textContent = words.action;
   actionBtn.disabled = next === 'released' || next === 'lowering';
   actionBtn.style.setProperty('--p', 0);
   $('prepare').hidden = next !== 'prepare';
@@ -1233,7 +1286,8 @@ for (const key of STYLE_KEYS) {
   b.setAttribute('aria-pressed', String(key === opts.style));
   const dot = document.createElement('span'); dot.className = 'dot';
   dot.style.background = `#${STYLES[key].chip.toString(16).padStart(6, '0')}`;
-  b.append(dot, document.createTextNode(STYLES[key].name));
+  const name = document.createElement('span'); name.dataset.i18n = `flower_${key}`; name.textContent = t(`flower_${key}`);
+  b.append(dot, name);
   b.addEventListener('click', () => {
     opts.style = key;
     for (const c of chipsEl.children) c.setAttribute('aria-pressed', String(c.dataset.key === key));
@@ -1270,7 +1324,7 @@ let hold = null;
 function holdStart() {
   if (state !== 'lit' || hold) return;
   hold = { t0: performance.now() };
-  hintEl.textContent = 'Make your wish silently…';
+  hintEl.textContent = t('makingWish');
   const tick = () => {
     if (!hold) return;
     const p = Math.min(1, (performance.now() - hold.t0) / HOLD_MS);
@@ -1284,7 +1338,7 @@ function holdCancel() {
   if (!hold) return;
   cancelAnimationFrame(hold.raf); hold = null;
   actionBtn.style.setProperty('--p', 0);
-  if (state === 'lit') { hintEl.textContent = TEXT.lit.hint; toast('Keep holding until your wish is made'); }
+  if (state === 'lit') { hintEl.textContent = I18N[lang].states.lit.hint; toast(t('keepHolding')); }
 }
 // The click that ends a completed hold must not also count as "Let it go".
 let swallowClick = false;
@@ -1320,7 +1374,7 @@ function release(dx, dy) {
   plop();
   fireworks(Math.sign(dx) || 1);
   floated += 1;
-  $('tally').textContent = `You have floated ${floated} Krathong${floated === 1 ? '' : 's'} tonight`;
+  $('tally').textContent = t('tally', floated);
   setState('released');
 }
 function another() {
@@ -1349,7 +1403,7 @@ $('sound').addEventListener('click', () => setSound(!soundOn));
 $('collapse').addEventListener('click', (e) => {
   const btn = e.currentTarget, open = btn.getAttribute('aria-expanded') !== 'true';
   btn.setAttribute('aria-expanded', String(open));
-  btn.setAttribute('aria-label', open ? 'Hide the card' : 'Show the card');
+  btn.setAttribute('aria-label', t(open ? 'hideCard' : 'showCard'));
   $('panelBody').hidden = !open;
 });
 
@@ -1387,10 +1441,10 @@ async function makePicture() {
     lines.slice(0, 2).forEach((l, i) => g.fillText(l, W / 2, H - 150 + i * 54));
   } else {
     g.fillStyle = '#f6ecd4'; g.font = 'italic 400 42px Sarabun, sans-serif';
-    g.fillText('May your wish come true', W / 2, H - 130);
+    g.fillText(t('pictureWishless'), W / 2, H - 130);
   }
-  g.fillStyle = 'rgba(246,236,212,.62)'; g.font = '400 26px Marcellus, serif';
-  g.fillText('FULL MOON  ·  TWELFTH LUNAR MONTH', W / 2, H - 44);
+  g.fillStyle = 'rgba(246,236,212,.62)'; g.font = '400 26px Marcellus, Sarabun, serif';
+  g.fillText(t('pictureFooter'), W / 2, H - 44);
   return new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
 }
 $('save').addEventListener('click', async () => {
@@ -1404,13 +1458,13 @@ $('save').addEventListener('click', async () => {
     shareBtn.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
     shotEl.hidden = false;
     $('shotClose').focus();
-  } catch (e) { toast('The picture could not be made in this browser'); }
+  } catch (e) { toast(t('pictureFail')); }
 });
 shareBtn.addEventListener('click', async () => {
   try {
     const file = new File([shotBlob], 'my-loy-krathong.png', { type: 'image/png' });
     await navigator.share({ files: [file], title: 'My Loy Krathong' });
-  } catch (e) { if (e && e.name !== 'AbortError') toast('Sharing is not available here. Download the picture instead.'); }
+  } catch (e) { if (e && e.name !== 'AbortError') toast(t('shareFail')); }
 });
 function closeShot() { shotEl.hidden = true; $('save').focus(); }
 $('shotClose').addEventListener('click', closeShot);
@@ -1419,18 +1473,20 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shotEl.hidden) c
 
 // ---------- share the page: the phone's own share sheet where there is one, otherwise a small menu
 const SHARE_URL = `${location.origin}/`;
-const SHARE_TEXT = 'I made a wish and floated my Krathong on the river tonight. Float yours:';
 const shareMenu = $('shareMenu'), shareLinkBtn = $('shareLink');
-$('shareFacebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}`;
-$('shareX').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}&url=${encodeURIComponent(SHARE_URL)}`;
-$('shareLine').href = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(SHARE_URL)}`;
-$('shareWhatsApp').href = `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${SHARE_URL}`)}`;
+function updateShareLinks() {                                  // the share text follows the language
+  $('shareFacebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}`;
+  $('shareX').href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(t('shareText'))}&url=${encodeURIComponent(SHARE_URL)}`;
+  $('shareLine').href = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(SHARE_URL)}`;
+  $('shareWhatsApp').href = `https://wa.me/?text=${encodeURIComponent(`${t('shareText')} ${SHARE_URL}`)}`;
+}
+updateShareLinks();
 function setShareMenu(open) {
   shareMenu.hidden = !open;
   shareLinkBtn.setAttribute('aria-expanded', String(open));
 }
 shareLinkBtn.addEventListener('click', async () => {
-  const data = { title: 'My Loy Krathong', text: SHARE_TEXT, url: SHARE_URL };
+  const data = { title: 'My Loy Krathong', text: t('shareText'), url: SHARE_URL };
   if (navigator.share && (!navigator.canShare || navigator.canShare(data)) && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
@@ -1438,8 +1494,8 @@ shareLinkBtn.addEventListener('click', async () => {
 });
 for (const a of shareMenu.querySelectorAll('a')) a.addEventListener('click', () => setShareMenu(false));
 $('shareCopy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(SHARE_URL); toast('Link copied'); }
-  catch (e) { toast(`Copy this link: ${SHARE_URL}`); }
+  try { await navigator.clipboard.writeText(SHARE_URL); toast(t('linkCopied')); }
+  catch (e) { toast(t('copyThis', SHARE_URL)); }
   setShareMenu(false);
 });
 document.addEventListener('click', (e) => { if (!shareMenu.hidden && !e.target.closest('.share-wrap')) setShareMenu(false); });
@@ -1447,6 +1503,11 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shareMenu.hidden
 
 // ---------- visit counter: one visit per browser per day, counted by functions/api/visits.js on Cloudflare.
 // If the counter cannot be reached (for example on a local test server) it stays hidden.
+let visitCount = null;
+function renderVisits() {
+  if (visitCount === null) return;
+  for (const id of ['visitsCorner', 'visitsCard']) { $(id).textContent = t('visits', visitCount); $(id).hidden = false; }
+}
 (async function showVisits() {
   const today = new Date().toISOString().slice(0, 10);
   let counted = false;
@@ -1457,8 +1518,8 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shareMenu.hidden
     const { count } = await res.json();
     if (!Number.isFinite(count)) return;
     try { localStorage.setItem('myloykrathong-visit-day', today); } catch (e) { /* fine */ }
-    const text = `${new Intl.NumberFormat('en-US').format(count)} ${count === 1 ? 'visit' : 'visits'}`;
-    for (const id of ['visitsCorner', 'visitsCard']) { $(id).textContent = text; $(id).hidden = false; }
+    visitCount = count;
+    renderVisits();
   } catch (e) { /* no counter: nothing to show */ }
 })();
 
@@ -1891,6 +1952,29 @@ async function openCameraTool() {
   toast('Camera tool is open');
 }
 
+// ---------- the ไทย / EN switch: puts every word on the page into the chosen language and remembers it
+function applyLang() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
+  for (const el of document.querySelectorAll('[data-i18n-alt]')) el.alt = t(el.dataset.i18nAlt);
+  const sw = $('langSwitch');
+  sw.textContent = t('langSwitch'); sw.setAttribute('aria-label', t('langSwitchLabel')); sw.lang = lang === 'th' ? 'en' : 'th';
+  $('collapse').setAttribute('aria-label', t($('collapse').getAttribute('aria-expanded') === 'true' ? 'hideCard' : 'showCard'));
+  const snd = $('sound'); if (!snd.disabled) snd.textContent = t(soundOn ? 'musicOn' : 'musicOff');
+  $('tally').textContent = t('tally', floated);
+  renderVisits();
+  updateShareLinks();
+  setState(state);
+}
+$('langSwitch').addEventListener('click', () => {
+  lang = lang === 'th' ? 'en' : 'th';
+  try { localStorage.setItem('myloykrathong-lang', lang); } catch (e) { /* the choice lasts for this visit only */ }
+  applyLang();
+});
+
+applyLang();
 setState('prepare');
 requestAnimationFrame(frame);
 </script>
