@@ -27,6 +27,7 @@ The Krathong, its flowers, the sky and the far bank are built in code. The only 
 - Lotus pads float along both banks.
 - The viewer kneels at the river bank, eyes 0.8 m above the water, looking almost level, so the full moon, the sky and the far bank are in view. On phones the view turns a little towards the moon, and your Krathong stays above the card. While your Krathong waits on the water, the camera looks down into it, so you see the flowers, the candle and your offerings. When you let it go, the camera zooms back out to the wide view of the river and the moon, and you watch it drift away.
 - Thai and English: a ไทย / EN switch on the card. The page opens in Thai when the browser prefers Thai and remembers the choice. Steps, hints, buttons, the offerings note, the share text, the visit count and the saved picture's caption are all translated.
+- A lighter mode on phones and small tablets: fewer pixels drawn and a half-size water reflection, so it runs smoother. Everything else looks the same.
 - Works on phones: the card goes full width and folds away to show the river.
 - Reduced-motion support: with `prefers-reduced-motion`, the flames and candle light stop flickering.
 - A plain message instead of a blank screen when WebGL 2 is not available.
@@ -59,6 +60,8 @@ Deployed to **Cloudflare Pages**, connected to this GitHub repo, at
 `_headers` adds the same security headers as MyWindChimes. There is no `_redirects`: it is one page with no routes.
 
 **Visit counter.** `functions/api/visits.js` is a Cloudflare Pages Function at `/api/visits` (GET reads, POST adds one). The page counts one visit per browser per day and shows the total in the bottom-right corner (inside the card on phones). The count is stored in a D1 database bound to the Pages project as `DB`; the table creates itself. One-time setup in the Cloudflare dashboard: Storage & Databases → D1 → Create database `myloykrathong-visits`, then the Pages project → Settings → Bindings → Add → D1 database, variable name `DB`, that database, for Production. The binding takes effect on the next deployment. Without it, or on a local server, the counter simply stays hidden.
+
+**Link preview.** `og.jpg` (1200 × 630) is the card shown when the link is shared on Facebook, LINE, X or WhatsApp; `og.svg` is its source. To rebuild it on a Mac: `qlmanage -t -s 1200` on the SVG with its display size set to 768 × 403.2, then crop the top 1200 × 630.
 
 **Share.** After you let go, a Share button next to Save picture opens the phone's share sheet, or on a computer a menu with Facebook, X, LINE, WhatsApp and Copy link.
 

@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Prepare a Krathong, light its candle, make a wish and give it to a moonlit river. A three.js Loy Krathong night.">
 <title>My Loy Krathong</title>
+<!-- link previews on Facebook, LINE, X, WhatsApp and others -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://myloykrathong.sudarshantechlabs.com/">
+<meta property="og:title" content="My Loy Krathong · ลอยกระทง">
+<meta property="og:description" content="Make a wish and float your Krathong under the full moon. ลอยกระทงออนไลน์ อธิษฐานแล้วปล่อยกระทงลอยไปตามสายน้ำ">
+<meta property="og:image" content="https://myloykrathong.sudarshantechlabs.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ลอยกระทง, My Loy Krathong: a full moon over a river with floating candle lights">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="th_TH">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://myloykrathong.sudarshantechlabs.com/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Marcellus&family=Sarabun:ital,wght@0,400;0,500;1,400&display=swap">
@@ -252,7 +265,7 @@ a.action { text-decoration: none; text-align: center; }
     <img id="shotImg" data-i18n-alt="pictureAlt" alt="Your Krathong at the water's edge under the full moon">
     <p data-i18n="pictureHelp">Download it, share it, or press and hold the picture to save it.</p>
     <div class="row">
-      <a class="action" id="downloadBtn" download="my-loy-krathong.png" href="#"><span data-i18n="download">Download</span></a>
+      <a class="action" id="downloadBtn" download="My-Loy-Krathong.png" href="#"><span data-i18n="download">Download</span></a>
       <button class="ghost" id="shareBtn" type="button" data-i18n="share" hidden>Share</button>
       <button class="ghost" id="shotClose" type="button" data-i18n="close">Close</button>
     </div>
@@ -435,7 +448,10 @@ if (!document.createElement('canvas').getContext('webgl2')) {
   throw new Error('WebGL 2 is not available');
 }
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// Lighter mode for phones and small tablets (touch screen, short side under 900 px): fewer pixels drawn
+// (at most 1.5 per CSS pixel instead of 2) and a half-size water reflection. Everything else is the same.
+const LITE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1.5 : 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -615,7 +631,7 @@ const waterNormals = new THREE.TextureLoader().load(
 waterNormals.wrapS = waterNormals.wrapT = THREE.RepeatWrapping;
 
 const water = new Water(new THREE.PlaneGeometry(2000, 2000), {
-  textureWidth: 1024, textureHeight: 1024,
+  textureWidth: LITE ? 512 : 1024, textureHeight: LITE ? 512 : 1024,
   waterNormals,
   sunDirection: MOON_DIR.clone(),
   sunColor: 0xdfe5ff,
@@ -1454,7 +1470,7 @@ $('save').addEventListener('click', async () => {
     if (shotImg.src) URL.revokeObjectURL(shotImg.src);
     shotImg.src = URL.createObjectURL(shotBlob);
     $('downloadBtn').href = shotImg.src;
-    const file = new File([shotBlob], 'my-loy-krathong.png', { type: 'image/png' });
+    const file = new File([shotBlob], 'My-Loy-Krathong.png', { type: 'image/png' });
     shareBtn.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
     shotEl.hidden = false;
     $('shotClose').focus();
@@ -1462,7 +1478,7 @@ $('save').addEventListener('click', async () => {
 });
 shareBtn.addEventListener('click', async () => {
   try {
-    const file = new File([shotBlob], 'my-loy-krathong.png', { type: 'image/png' });
+    const file = new File([shotBlob], 'My-Loy-Krathong.png', { type: 'image/png' });
     await navigator.share({ files: [file], title: 'My Loy Krathong' });
   } catch (e) { if (e && e.name !== 'AbortError') toast(t('shareFail')); }
 });

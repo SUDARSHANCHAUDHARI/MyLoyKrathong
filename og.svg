@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#030816"/>
+      <stop offset="0.55" stop-color="#0c1638"/>
+      <stop offset="0.66" stop-color="#2a1c3a"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1630"/>
+      <stop offset="1" stop-color="#030914"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#cfd8ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#cfd8ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moon" cx="0.42" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="0.8" stop-color="#f1e9d4"/>
+      <stop offset="1" stop-color="#d9d1bd"/>
+    </radialGradient>
+    <linearGradient id="path" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dfe6ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#dfe6ff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="flame" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff2c4"/>
+      <stop offset="0.35" stop-color="#ffb14a" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ff7a20" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#030816" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#030816" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <!-- stars -->
+  <g fill="#e8eeff">
+    <circle cx="120" cy="60" r="1.4"/><circle cx="260" cy="110" r="1"/><circle cx="420" cy="48" r="1.6"/>
+    <circle cx="560" cy="130" r="1"/><circle cx="700" cy="70" r="1.3"/><circle cx="1010" cy="60" r="1.5"/>
+    <circle cx="1120" cy="140" r="1"/><circle cx="640" cy="210" r="1.1"/><circle cx="340" cy="190" r="1"/>
+    <circle cx="1080" cy="250" r="1.2"/><circle cx="760" cy="30" r="1"/><circle cx="190" cy="230" r="1.2"/>
+  </g>
+  <!-- full moon -->
+  <circle cx="880" cy="170" r="190" fill="url(#moonGlow)"/>
+  <circle cx="880" cy="170" r="72" fill="url(#moon)"/>
+  <g fill="#8f8a80" opacity="0.18">
+    <ellipse cx="858" cy="150" rx="18" ry="14"/><ellipse cx="900" cy="140" rx="11" ry="9"/><ellipse cx="895" cy="185" rx="15" ry="12"/>
+  </g>
+  <!-- far bank: tree line and two chedis -->
+  <path d="M0 402 L0 388 Q60 380 120 386 T240 382 T360 389 T480 381 T600 387 T720 380 T840 388 T960 382 T1080 389 T1200 383 L1200 402 Z" fill="#02040b"/>
+  <path d="M700 402 L700 384 L704 383 L705 374 L708 372 L708 360 L711 352 L714 348 L715 338 L716 322 L718 312 L720 322 L721 338 L722 348 L725 352 L728 360 L728 372 L731 374 L732 383 L736 384 L736 402 Z" fill="#02040b"/>
+  <path d="M300 402 L300 389 L302 388 L303 382 L305 380 L305 372 L307 367 L309 364 L309 356 L310 346 L311 340 L312 346 L313 356 L313 364 L315 367 L317 372 L317 380 L319 382 L320 388 L322 389 L322 402 Z" fill="#02040b"/>
+  <g fill="#ffb35c">
+    <circle cx="80" cy="398" r="1.6"/><circle cx="180" cy="396" r="1.4"/><circle cx="420" cy="397" r="1.6"/>
+    <circle cx="560" cy="398" r="1.3"/><circle cx="820" cy="396" r="1.6"/><circle cx="980" cy="398" r="1.4"/><circle cx="1110" cy="397" r="1.5"/>
+  </g>
+  <!-- river with the moon's path -->
+  <rect y="402" width="1200" height="228" fill="url(#water)"/>
+  <path d="M850 404 L910 404 L960 630 L800 630 Z" fill="url(#path)" opacity="0.6"/>
+  <!-- floating Krathongs: candle glows and their reflections -->
+  <g>
+    <circle cx="560" cy="470" r="34" fill="url(#flame)"/><ellipse cx="560" cy="492" rx="22" ry="6" fill="#ffb14a" opacity="0.35"/>
+    <circle cx="700" cy="440" r="22" fill="url(#flame)"/><ellipse cx="700" cy="454" rx="14" ry="4" fill="#ffb14a" opacity="0.3"/>
+    <circle cx="1040" cy="500" r="40" fill="url(#flame)"/><ellipse cx="1040" cy="526" rx="26" ry="7" fill="#ffb14a" opacity="0.35"/>
+    <circle cx="930" cy="430" r="16" fill="url(#flame)"/><circle cx="1150" cy="440" r="18" fill="url(#flame)"/>
+    <circle cx="480" cy="430" r="14" fill="url(#flame)"/><circle cx="780" cy="560" r="46" fill="url(#flame)"/>
+    <ellipse cx="780" cy="590" rx="30" ry="8" fill="#ffb14a" opacity="0.35"/>
+  </g>
+  <!-- lanterns rising -->
+  <g fill="#ffb14a" opacity="0.85">
+    <rect x="1000" y="250" width="7" height="10" rx="2"/><rect x="620" y="270" width="6" height="9" rx="2"/>
+    <rect x="1100" y="300" width="5" height="7" rx="2"/><rect x="760" y="300" width="5" height="7" rx="2"/>
+  </g>
+  <!-- text -->
+  <rect width="1200" height="630" fill="url(#fade)"/>
+  <text x="72" y="250" font-family="Sukhumvit Set, Thonburi, sans-serif" font-weight="700" font-size="124" fill="#eab04f">ลอยกระทง</text>
+  <text x="76" y="318" font-family="Georgia, 'Times New Roman', serif" font-size="46" letter-spacing="2" fill="#f6ecd4">My Loy Krathong</text>
+  <text x="78" y="372" font-family="Helvetica Neue, Arial, sans-serif" font-size="26" fill="#f6ecd4" fill-opacity="0.8">Make a wish and float your Krathong under the full moon</text>
+  <text x="78" y="566" font-family="Helvetica Neue, Arial, sans-serif" font-size="22" fill="#f6ecd4" fill-opacity="0.6">myloykrathong.sudarshantechlabs.com</text>
+</svg>
