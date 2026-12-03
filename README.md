@@ -6,6 +6,14 @@
 
 MyLoyKrathong is a single-page WebGL piece for Loy Krathong (ลอยกระทง), the Thai festival on the full moon of the twelfth lunar month. People float small decorated rafts on rivers to thank the water goddess Phra Mae Khongkha, to let go of the past year's bad luck and mistakes, and to make a wish. The page follows that ritual: you prepare your Krathong at the water's edge, light the candle and three incense sticks, hold your hands together to make a wish, and swipe to give it to the river. Once it leaves your hands it never comes back.
 
+## Screenshots
+
+![MyLoyKrathong screenshot 1](screenshots/screenshot-1.jpg)
+![MyLoyKrathong screenshot 2](screenshots/screenshot-2.jpg)
+![MyLoyKrathong screenshot 3](screenshots/screenshot-3.jpg)
+![MyLoyKrathong screenshot 4](screenshots/screenshot-4.jpg)
+![MyLoyKrathong screenshot 5](screenshots/screenshot-5.jpg)
+
 ## Overview
 
 The Krathong, its flowers, the sky and the far bank are built in code. The only image is three.js's photographed water-normal map, which gives the river its real ripples. There is no model file, no npm install and no build step. The water is three.js's `Water` with a live mirror reflection, so the moon, the lanterns, the fireworks and every candle flame reflect in the river.
