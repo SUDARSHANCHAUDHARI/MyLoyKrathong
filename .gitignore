@@ -40,6 +40,10 @@ checks/vendor/
 # Local hosting state
 .netlify/
 .vercel/
+# Wrangler's local cache and D1 state. This repo is the one with a Cloudflare Pages Function
+# (functions/api/visits.js and its D1 binding), so running or deploying it locally creates
+# .wrangler/ -- a generated cache, and with a local D1 it also holds visit rows. Never commit it.
+.wrangler/
 
 # Local assistant and generated knowledge state
 .codex/
