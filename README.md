@@ -56,7 +56,7 @@ Requirements: a current browser with WebGL 2 and an internet connection. three.j
 ## Deployment
 
 Served by the shared `web-sites` Cloudflare Worker at
-**https://myloykrathong.web.sudarshantechlabs.com**. A push to `main` does not deploy: after a change, redeploy from the `stl-edge` repo.
+**https://myloykrathong-web.sudarshantechlabs.com**. A push to `main` does not deploy: after a change, redeploy from the `stl-edge` repo.
 
 | Setting | Value |
 | --- | --- |
