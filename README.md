@@ -55,8 +55,8 @@ Requirements: a current browser with WebGL 2 and an internet connection. three.j
 
 ## Deployment
 
-Deployed to **Cloudflare Pages**, connected to this GitHub repo, at
-**https://myloykrathong.sudarshantechlabs.com**. Every push to `main` deploys automatically.
+Served by the shared `web-sites` Cloudflare Worker at
+**https://myloykrathong.web.sudarshantechlabs.com**. A push to `main` does not deploy: after a change, redeploy from the `stl-edge` repo.
 
 | Setting | Value |
 | --- | --- |
